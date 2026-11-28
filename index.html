@@ -923,10 +923,17 @@ function renderTop(){
 $('#tfilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tm=b.dataset.tm;renderTop()});
 function tvKey(d){return d.toLocaleString('sv-SE',{timeZone:TZ}).slice(0,16)}
 /* Ràdio: enllaços discrets als directes de La TdT (Catalunya Ràdio) i El Barça juga a RAC1; al mòbil s'obren a l'app si la tens instal·lada */
+/* Enllaços de ràdio: a l'ordinador, la web; a Android, l'app de Catalunya Ràdio (si no la tens, s'obre la web); a iOS, l'enllaç https (el sistema l'obre a l'app si la reconeix) */
+const CATRADIO_WEB='https://www.3cat.cat/3cat/directes/catalunya-radio/',RAC1_WEB='https://www.rac1.cat/directe';
+function radioLinks(ua){
+  const android=/Android/i.test(ua||'');
+  return{cat:android?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=cat.catradio.eng;S.browser_fallback_url=${encodeURIComponent(CATRADIO_WEB)};end`:CATRADIO_WEB,rac1:RAC1_WEB};
+}
 function radioHtml(){
+  const L=radioLinks(navigator.userAgent),ext=/^https?:/.test(L.cat)?' target="_blank" rel="noopener noreferrer"':'';
   return`<span class="rads" title="Ràdio en directe"><span class="radi" aria-hidden="true">📻</span>
-   <a class="rad" href="https://www.3cat.cat/3cat/directes/catalunya-radio/" target="_blank" rel="noopener noreferrer" title="La TdT · Catalunya Ràdio en directe" aria-label="La TdT, Catalunya Ràdio en directe"><img src="logos/catradio.png" alt="Catalunya Ràdio"></a>
-   <a class="rad" href="https://www.rac1.cat/directe" target="_blank" rel="noopener noreferrer" title="El Barça juga a RAC1 · en directe" aria-label="El Barça juga a RAC1, en directe"><img src="logos/rac1.png" alt="RAC1"></a></span>`;
+   <a class="rad" href="${esc(L.cat)}"${ext} title="La TdT · Catalunya Ràdio en directe" aria-label="La TdT, Catalunya Ràdio en directe"><img src="logos/catradio.png" alt="Catalunya Ràdio"></a>
+   <a class="rad" href="${esc(L.rac1)}" target="_blank" rel="noopener noreferrer" title="El Barça juga a RAC1 · en directe" aria-label="El Barça juga a RAC1, en directe"><img src="logos/rac1.png" alt="RAC1"></a></span>`;
 }
 function tvHtml(e){
   if(e.state==='post'||!S.tv)return'';
