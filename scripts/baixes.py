@@ -171,7 +171,8 @@ def fcb_items():
             continue
         seen.add(href)
         mtm = re.search(r'<time class="(?:thumbnail__time|content-time)">([\s\S]*?)</time>', p)
-        out.append({"url": FCB + href, "title": _plain(mt.group(1)), "date": _ca_date(_plain(mtm.group(1)) if mtm else "")})
+        md = re.search(r'class="thumbnail__desc">([\s\S]*?)</div>', p)
+        out.append({"url": FCB + href, "title": _plain(mt.group(1)), "desc": _plain(md.group(1)) if md else "", "date": _ca_date(_plain(mtm.group(1)) if mtm else "")})
     return out
 
 
@@ -220,7 +221,8 @@ def official_events(players):
     ev, call = [], {}
     now = datetime.now(timezone.utc)
     for it in fcb_items():
-        if not RELEVANT.search(it["title"]) or now - it["date"] > timedelta(days=21):
+        conf = bool(re.search(r"altes i baixes|baixes|disponibles|roda de premsa", it.get("desc", ""), re.I)) and now - it["date"] < timedelta(days=3)
+        if not (RELEVANT.search(it["title"]) or conf) or now - it["date"] > timedelta(days=21):
             continue
         try:
             body = fcb_body(it["url"], it["title"])
@@ -229,6 +231,11 @@ def official_events(players):
             continue
         title, d = it["title"], it["date"]
         ntitle = norm(title)
+        m = re.search(r"([^\"“”.:]{0,120}?)\s+no estaran amb nosaltres", body)
+        if conf and m:   # roda de premsa de l'entrenador: «X i Y no estaran amb nosaltres»
+            for j in names_in(m.group(1), al):
+                ev.append({"j": j, "kind": "out", "date": d, "motiu": "Baixa per al proper partit (roda de premsa de Flick)", "causa": "lesio",
+                           "fins": (d + timedelta(days=4)).isoformat()})
         if "comunicat medic" in ntitle:
             js = names_in(title, al)
             nb = norm(body)

@@ -235,6 +235,8 @@ td.pts{font-weight:900}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
 .row>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:14px}.row .tvs{gap:8px}.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}
+.tro-m{display:none}.pm .tro-d .sth{margin-top:18px}
+@media(max-width:640px){.tro-d{display:none}.tro-m{display:block}}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
 .spr{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;font-size:13px}
 .spr>span{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.spr .v{font-weight:800;text-align:right}.spr .p{color:var(--mut);text-align:right;min-width:60px}
@@ -1283,7 +1285,7 @@ function drawHeat(id='hmCv'){
 const eur=v=>v==null?'–':v>=1e6?nf(v/1e6,v>=1e7?0:1)+' M€':nf(v/1e3,0)+' mil €';
 const ym=s=>s?(s.slice(5,7)+'/'+s.slice(0,4)):'';
 function extraHtml(p){
-  let h='';
+  let h='',tr='';
   if(p.mv&&p.mv.length){
     const mv=p.mv,last=mv[mv.length-1],mx=Math.max(...mv.map(x=>x[1])),W=520,H=120,X=i=>6+(W-12)*i/Math.max(1,mv.length-1),Y=v=>8+(H-24)*(1-v/mx);
     const pts=mv.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ');
@@ -1300,15 +1302,17 @@ function extraHtml(p){
   }
   if(p.tro&&p.tro.length){
     const tot=p.tro.reduce((a,x)=>a+x[2].length,0);
-    h+=`<div class="sth">Trofeus${tot?` · ${tot}`:''}</div>`+p.tro.filter(x=>x[2].length||x[3].length).map(x=>`<div class="tro"><b>${x[2].length?'🏆 ':'🥈 '}${esc(x[1])}${x[2].length?` <i>×${x[2].length}</i>`:''}</b><span>${esc(x[0])}${x[2].length?' · '+esc(x[2].join(', ')):''}${x[3].length?` · <em>subcampió: ${esc(x[3].join(', '))}</em>`:''}</span></div>`).join('');
+    tr+=`<div class="sth">Trofeus${tot?` · ${tot}`:''}</div>`+p.tro.filter(x=>x[2].length||x[3].length).map(x=>`<div class="tro"><b>${x[2].length?'🏆 ':'🥈 '}${esc(x[1])}${x[2].length?` <i>×${x[2].length}</i>`:''}</b><span>${esc(x[0])}${x[2].length?' · '+esc(x[2].join(', ')):''}${x[3].length?` · <em>subcampió: ${esc(x[3].join(', '))}</em>`:''}</span></div>`).join('');
   }
-  return h;
+  return{main:h,tro:tr};
 }
 async function fillPlayerExtra(name){
   const box=$('#pmx');if(!box)return;box.innerHTML='<div class="skel" style="height:60px;margin-top:14px"></div>';
   await ensureStats();const D=ST.data;if(!D){box.innerHTML='';return}
   const a=norm(name),l=a.split(' ').pop(),k=Object.keys(D.players).find(i=>norm(D.players[i].n)===a)||Object.keys(D.players).find(i=>{const b=norm(D.players[i].n);return b.split(' ').pop()===l&&b[0]===a[0]});
-  const b=$('#pmx');if(!b)return;b.innerHTML=k?extraHtml(D.players[k]):'';
+  const b=$('#pmx'),tt=$('#pmt');if(!b)return;
+  const x=k?extraHtml(D.players[k]):{main:'',tro:''};
+  b.innerHTML=x.main+(x.tro?`<div class="tro-m">${x.tro}</div>`:'');if(tt)tt.innerHTML=x.tro?`<div class="tro-d">${x.tro}</div>`:'';
 }
 function openStatPlayer(pid,season,comp){
   const D=ST.data;if(!D||!D.players[pid])return;
@@ -1627,7 +1631,7 @@ function openPlayer(id){
       if(ps.pp!=null)cells.push(['% passades',ps.pp+'%']);
     }
   }
-  openModal(`<div class="pm">${phoHtml(p)}<div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
+  openModal(`<div class="pm"><div>${phoHtml(p)}<div id="pmt"></div></div><div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
    <h3>${esc(p.name)}</h3>
    <div class="bio"><div>Nacionalitat<b>${p.flag?`<img class="flag" src="${esc(p.flag)}" alt="">`:''}${esc(p.country)}</b></div><div>Edat<b>${p.age??'–'} anys</b></div>
    <div>Alçada<b>${p.cm?p.cm+' cm':'–'}</b></div><div>Pes<b>${p.kg?p.kg+' kg':'–'}</b></div>
