@@ -226,6 +226,42 @@ def espn_records():
     return rec
 
 
+def espn_roles():
+    """On ha jugat cada titular aquesta temporada (alineacions oficials d'ESPN, sense amistosos): {id ESPN: {n, st, s:{lloc: partits}}}."""
+    now = datetime.now(timezone.utc)
+    cur = now.year if now.month >= 7 else now.year - 1
+    d = jget(f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/83/schedule?season={cur}")
+    place433 = {1: "G", 2: "RB", 3: "LB", 4: "DM", 5: "CB", 6: "CB", 7: "CM", 8: "CM", 9: "ST", 10: "RW", 11: "LW"}
+    abbr = {"G": "G", "RB": "RB", "LB": "LB", "CD": "CB", "CD-L": "CB", "CD-R": "CB", "DM": "DM", "CM": "CM", "CM-L": "CM", "CM-R": "CM", "AM": "CM",
+            "AM-L": "LW", "AM-R": "RW", "LM": "CM", "RM": "CM", "LF": "LW", "RF": "RW", "F": "ST", "CF": "ST"}
+    out = {}
+    for e in sorted(d.get("events", []), key=lambda e: e["date"]):
+        slug = (e.get("league") or {}).get("slug") or ""
+        if not slug or slug.startswith("club.friendly") or not e["competitions"][0]["status"]["type"].get("completed"):
+            continue
+        try:
+            s = jget(f"https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={e['id']}")
+        except Exception:
+            continue
+        r = next((x for x in s.get("rosters", []) if x["team"]["id"] == "83"), None)
+        if not r:
+            continue
+        f433 = r.get("formation") == "4-3-3"
+        for p in r["roster"]:
+            if not p.get("starter"):
+                continue
+            try:
+                slot = place433.get(int(p.get("formationPlace"))) if f433 else abbr.get(p["position"]["abbreviation"])
+            except Exception:
+                slot = None
+            if not slot:
+                continue
+            o = out.setdefault(str(p["athlete"]["id"]), {"n": p["athlete"]["displayName"], "st": 0, "s": {}})
+            o["st"] += 1
+            o["s"][slot] = o["s"].get(slot, 0) + 1
+    return out
+
+
 def main():
     old = {}
     if OUT.exists():
@@ -271,11 +307,16 @@ def main():
         blocks = {s: {c: {"players": {i: 1 for i in b["ids"]}} for c, b in cs.items()} for s, cs in data.items() if s in seasons}
         players = players_block(players, blocks, seasons, squad)
         print(f"{len(players)} jugadors")
+    try:
+        roles = espn_roles()
+    except Exception as ex:
+        print("  (posicions reals no disponibles:", ex, ")")
+        roles = old.get("roles", {})
     out = {"v": 2, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if refresh else old.get("generated"), "seasons": seasons,
            "comps": [{"code": c, "name": n} for c, n in COMPS.values()],
            "team": {s: {c: b["team"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
            "ids": {s: {c: b["ids"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
-           "players": players, "rec": espn_records()}
+           "players": players, "rec": espn_records(), "roles": roles}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"OK: {OUT.name} {OUT.stat().st_size // 1024} KB")
 

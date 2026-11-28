@@ -748,11 +748,16 @@ function fotOf(p){
   const l=a.split(' ').pop();return Object.entries(D._idx).find(([k])=>k.split(' ').pop()===l&&k[0]===a[0])?.[1]||null;
 }
 function fitOf(p){
-  const d=fotOf(p);
-  if(d){const tot=d.pp.reduce((s,x)=>s+x[1],0)||1,f={};
-    for(const [s,occ,main] of d.pp){const g=POSG[s];if(g)f[g]=Math.max(f[g]||0,main?.5+.5*occ/tot:.5*occ/tot)}return f}
-  const R={LI:'LB',LD:'RB',DC:'CB',PIV:'DM',INT:'CM',EE:'LW',ED:'RW',DC9:'ST'},r=R[rolOf(p)];   /* pla B: rols manuals */
-  return r?{[r]:1}:p.pos==='G'?{G:1}:{};
+  const d=fotOf(p);let f={};
+  if(d){const tot=d.pp.reduce((s,x)=>s+x[1],0)||1;
+    for(const [s,occ,main] of d.pp){const g=POSG[s];if(g)f[g]=Math.max(f[g]||0,main?.5+.5*occ/tot:.5*occ/tot)}}
+  else{const R={LI:'LB',LD:'RB',DC:'CB',PIV:'DM',INT:'CM',EE:'LW',ED:'RW',DC9:'ST'},r=R[rolOf(p)];   /* pla B: rols manuals */
+    f=r?{[r]:1}:p.pos==='G'?{G:1}:{}}
+  /* posicions reals d'aquesta temporada (alineacions titulars d'ESPN): si ja té 3 o més titularitats, pesen més que l'etiqueta de FotMob */
+  const rl=ST.data&&ST.data.roles&&ST.data.roles[String(p.id)];
+  if(rl&&rl.st>=3){const o={};for(const s of new Set([...Object.keys(f),...Object.keys(rl.s)]))o[s]=((rl.s[s]||0)+3*(f[s]||0)*(d?1:.5))/(rl.st+3);return o}   /* suavitzat: amb poques titularitats pesa més l'etiqueta de FotMob */
+  if(rl&&rl.st>0){for(const s in f)f[s]*=.8}
+  return f;
 }
 function pickEleven(fm){
   const nx=upcoming()[0];
