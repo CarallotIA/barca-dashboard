@@ -113,6 +113,16 @@ def parse_player(j):
                 continue
             p90 = it.get("per90")
             o["v"][k] = [round(v, 2), round(p90, 2) if isinstance(p90, (int, float)) else None]
+    if not o.get("min"):   # els porters no porten els minuts a la targeta: s'estimen amb les estadístiques «per 90»
+        est = []
+        for sec in (j.get("statsSection") or {}).get("items") or []:
+            for it in sec.get("items") or []:
+                v, p90 = fnum(it.get("statValue")), it.get("per90")
+                if v and v >= 5 and isinstance(p90, (int, float)) and p90 > 0 and "percent" not in str(it.get("statFormat")):
+                    est.append(v / p90 * 90)
+        if est:
+            est.sort()
+            o["min"] = int(round(est[len(est) // 2]))
     cells = {}
     for pt in ((j.get("heatmap") or {}).get("coordinates")) or []:
         i = min(13, int(pt["y"] // 5)) * 21 + min(20, int(pt["x"] // 5))   # quadrícula 21×14 (cel·les de 5 m) sobre un camp de 105×68
@@ -163,7 +173,7 @@ def players_block(old_pl, blocks, seasons, squad):
         for season, codes in ids[pid].items():
             for code in codes:
                 have = o["s"].get(season, {}).get(code)
-                if have and "hm" in have and season != cur and "force" not in sys.argv:
+                if have and "hm" in have and "min" in have and season != cur and "force" not in sys.argv:
                     continue
                 tid = next(k for k, v in COMPS.items() if v[0] == code)
                 eid = tmap.get((season.replace("/", "/"), tid))
@@ -252,7 +262,7 @@ def main():
             if blk:
                 data.setdefault(season, {})[code] = blk
     # només cal refer jugadors si hi ha dades noves (temporada en curs vella) o falta alguna cosa
-    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p for p in old["players"].values())   # format antic: refer
+    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p or any("min" not in e for cs in p["s"].values() for e in cs.values()) for p in old["players"].values())   # format antic: refer
     players = old.get("players", {})
     if refresh:
         print("  · jugadors (playerStats)…", end=" ", flush=True)

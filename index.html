@@ -1055,24 +1055,30 @@ const rosterOfName=n=>{const a=norm(n);let r=S.roster.find(x=>norm(x.name)===a);
 const avHtml=(pid,name)=>{const r=rosterOfName(name),src=r&&r.photo&&safeUrl(r.photo)?r.photo:`https://images.fotmob.com/image_resources/playerimages/${pid}.png`;
   return`<span class="av"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.textContent='${esc((name||'?')[0])}'"></span>`};
 function stPlayersHtml(){
-  let rows=stRows();
-  if(!rows.length)return'<div class="empty">Sense dades de jugadors per a aquesta selecció.</div>';
-  const keeper=r=>r.p.pos==='G';
-  if(ST.view==='gk')rows=rows.filter(keeper);else rows=rows.filter(r=>!keeper(r));
+  const all=stRows();
+  if(!all.length)return'<div class="empty">Sense dades de jugadors per a aquesta selecció.</div>';
+  const keeper=r=>r.p.pos==='G',q=norm(ST.q),byQ=r=>!q||norm(r.p.n).includes(q);
+  let rows=all.filter(r=>(ST.view==='gk')===keeper(r));
   if(ST.view==='fis')rows=rows.filter(r=>r.o.v.physical_metrics_distance_covered!=null||r.o.v.physical_metrics_topspeed!=null);
   const cols=STV[ST.view][1];
   const cv=(r,k)=>k[0]==='_'?(k==='_mp'?r.o.mp:k==='_st'?r.o.st:r.o.min):(ST.per90?val90(k,r.o):r.o.v[k]);
   if(!ST.sort||!cols.includes(ST.sort))ST.sort=cols.includes('goals')?'goals':cols.includes('saves')?'saves':cols[0];
-  const q=norm(ST.q);if(q)rows=rows.filter(r=>norm(r.p.n).includes(q));
+  rows=rows.filter(byQ);
   rows.sort((a,b)=>{const x=cv(a,ST.sort),y=cv(b,ST.sort);return((y??-1e9)-(x??-1e9))*(-ST.dir)||(b.o.min-a.o.min)});
-  const lab=k=>SPEC[k]||(k==='clean_sheet_team_title'&&ST.view==='gk'?PD[k].gk:PD[k].l);
+  const gk=k=>k==='clean_sheet_team_title';
   const nopu=k=>k[0]==='_'||(PD[k]&&(PD[k].k==='p'||PD[k].k==='m'));
-  return`<div class="filters"><span style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(STV).map(([k,v])=>`<button class="f ${ST.view===k?'on':''}" data-v="${k}">${v[0]}</button>`).join('')}</span>
+  const tbl=(rs,cs,srt,isGk)=>{const lab=k=>SPEC[k]||(gk(k)&&isGk?PD[k].gk:PD[k].l);
+    return`<div class="stw"><table><thead><tr><th class="pn">Jugador</th>${cs.map(k=>`<th ${srt?`data-k="${k}"`:'style="cursor:default"'} class="${srt&&ST.sort===k?'on':''}">${lab(k)}${srt&&ST.sort===k?(ST.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
+    (rs.map(r=>`<tr data-pid="${r.pid}"><td class="pn">${avHtml(r.pid,r.p.n)}${esc(r.p.n)}</td>${cs.map(k=>`<td class="${srt&&ST.sort===k?'k':''}">${k[0]==='_'?nf(cv(r,k),0):fmtV(k,cv(r,k),ST.per90&&!nopu(k))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cs.length+1}" class="empty">${ST.view==='fis'?'Les dades físiques (distància, velocitat, esprints) només es publiquen per a algunes competicions, com la Champions.':'Cap jugador amb dades en aquesta vista.'}</td></tr>`)+`</tbody></table></div>`};
+  let h=`<div class="filters"><span style="display:flex;gap:6px;flex-wrap:wrap">${Object.entries(STV).map(([k,v])=>`<button class="f ${ST.view===k?'on':''}" data-v="${k}">${v[0]}</button>`).join('')}</span>
    <button class="f ${ST.per90?'on':''}" data-p90="1" title="Mostra les estadístiques per cada 90 minuts jugats">Per 90 min</button>
-   <input class="search" id="stQ" placeholder="Cerca jugador…" value="${esc(ST.q)}" aria-label="Cerca jugador"></div>
-   <div class="stw"><table><thead><tr><th class="pn">Jugador</th>${cols.map(k=>`<th data-k="${k}" class="${ST.sort===k?'on':''}">${lab(k)}${ST.sort===k?(ST.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
-   (rows.map(r=>`<tr data-pid="${r.pid}"><td class="pn">${avHtml(r.pid,r.p.n)}${esc(r.p.n)}</td>${cols.map(k=>`<td class="${ST.sort===k?'k':''}">${k[0]==='_'?nf(cv(r,k),0):fmtV(k,cv(r,k),ST.per90&&!nopu(k))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+1}" class="empty">${ST.view==='fis'?'Les dades físiques (distància, velocitat, esprints) només es publiquen per a algunes competicions, com la Champions.':'Cap jugador amb dades en aquesta vista.'}</td></tr>`)+
-   `</tbody></table></div><div class="legend" style="margin-top:10px"><span>Toca un jugador per veure'n la fitxa completa. Toca una columna per ordenar${ST.per90?' · valors per cada 90 minuts (els % i la velocitat no canvien)':''}.</span></div>`;
+   <input class="search" id="stQ" placeholder="Cerca jugador…" value="${esc(ST.q)}" aria-label="Cerca jugador"></div>`+tbl(rows,cols,true,ST.view==='gk');
+  /* els porters, en una taula a part a sota de les vistes de jugadors de camp */
+  if(['resum','atac','pas','def'].includes(ST.view)){
+    const gr=all.filter(r=>keeper(r)&&byQ(r)).sort((a,b)=>b.o.min-a.o.min);
+    if(gr.length)h+=`<div class="sth">Porters</div>`+tbl(gr,['_mp','_st','_min','saves','save_percentage','goals_conceded','goals_prevented','clean_sheet_team_title','successful_passes_accuracy'],false,true);
+  }
+  return h+`<div class="legend" style="margin-top:10px"><span>Toca un jugador per veure'n la fitxa completa. Toca una columna per ordenar${ST.per90?' · valors per cada 90 minuts (els % i la velocitat no canvien)':''}.</span></div>`;
 }
 /* --- Fitxa de jugador (a la manera de FotMob, amb l'estil del dashboard) --- */
 function statPlayerHtml(){
