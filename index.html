@@ -133,7 +133,7 @@ main{padding:26px 0 60px}
 .row .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .t.r{justify-content:flex-end;text-align:right}
 .row .t img{width:26px;height:26px;object-fit:contain;flex:none}
-.row:not(.cmp)>div:last-child{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;justify-content:flex-end}
+.row:not(.cmp)>div:last-child{display:flex;gap:14px;align-items:center;flex-wrap:nowrap;justify-content:flex-end}
 .row.cmp{grid-template-columns:96px minmax(0,1fr) auto}
 .row.cmp .dx{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px}
 .row.cmp .tv{height:18px;padding:0 1px}.row.cmp .tv img{height:14px;max-width:44px}.row.cmp .tv.ora img{height:16px}
@@ -145,7 +145,7 @@ main{padding:26px 0 60px}
 .comp.liga{color:#ffd1e0;border-color:rgba(212,18,95,.55);background:rgba(165,0,68,.25)}
 .comp.ucl{color:#cfe3ff;border-color:rgba(26,111,209,.7);background:rgba(0,77,152,.35)}
 .comp.alt{color:#ffe9a3;border-color:rgba(237,187,0,.4);background:rgba(237,187,0,.1)}
-@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr auto;grid-template-areas:"d t" "m m";gap:6px 8px}.row .d{grid-area:d}.row .m{grid-area:m;grid-template-columns:1fr 52px 1fr}.row>div:last-child{grid-area:t;display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:nowrap}.row .tvs{flex-wrap:nowrap}}
+@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr auto;grid-template-areas:"d t" "m m";gap:6px 8px}.row .d{grid-area:d}.row .m{grid-area:m;grid-template-columns:1fr 52px 1fr}.row>div:last-child{grid-area:t;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:nowrap}.row .tvs{flex-wrap:nowrap}}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .f{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;color:var(--mut)}
 .f:hover{color:var(--txt)}
@@ -225,8 +225,8 @@ td.pts{font-weight:900}
 .tro{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.tro b{display:block}.tro b i{font-style:normal;color:var(--or)}.tro span{color:var(--mut);font-size:12px}.tro em{font-style:normal;color:var(--mut)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .cl{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:7px;padding:2px 7px;height:27px;flex:none}
-.cl img{height:21px;width:auto;max-width:64px;display:block;object-fit:contain}.cl.liga img{height:12px}
-.cl.big{height:38px;border-radius:9px;padding:3px 10px}.cl.big img{height:31px;max-width:96px}.cl.big.liga img{height:17px}
+.cl img{height:21px;width:auto;max-width:64px;display:block;object-fit:contain}
+.cl.big{height:38px;border-radius:9px;padding:3px 10px}.cl.big img{height:31px;max-width:96px}
 .nxh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .meta2{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px;font-size:13px;color:rgba(255,255,255,.88)}
 .meta2 .ml{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center}
@@ -234,7 +234,7 @@ td.pts{font-weight:900}
 .meta2 .tv img{height:12px;max-width:52px;filter:none}.meta2 .tv.ora img{height:14px}.meta2 .tv.txt{color:#fff;font-size:10px}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
-.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}.row.cmp .cl.liga img{height:11px}
+.row>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:14px}.row .tvs{gap:8px}.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
 .spr{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;font-size:13px}
 .spr>span{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.spr .v{font-weight:800;text-align:right}.spr .p{color:var(--mut);text-align:right;min-width:60px}
@@ -518,7 +518,7 @@ footer b{color:var(--txt)}
 </main>
 
 <footer><div class="wrap">
- <b>Podcasts:</b> RSS públics de Catalunya Ràdio, RAC1 i Cadena SER; Spotify (Sólo para culés). <b>On veure-ho:</b> DóndeVerlo (Espanya). <b>Dades:</b> ESPN (resultats, classificació, plantilla, estadístiques) · notícies de Mundo Deportivo, SPORT, ESPN i Google Notícies · vídeos de YouTube. Es refresquen soles: cada 30 s si hi ha partit en directe, cada 5 min en repòs i cada 10 min les notícies.<br>
+ <b>Podcasts:</b> RSS públics de Catalunya Ràdio, RAC1 i Cadena SER; Spotify (Sólo para culés). <b>On veure-ho:</b> DóndeVerlo (Espanya). <b>Dades:</b> ESPN (resultats, classificació, plantilla, estadístiques) · notícies de fcbarcelona.cat, Mundo Deportivo, SPORT, La Vanguardia, Ara, Cafè Baviera i ESPN · vídeos de YouTube. Es refresquen soles: cada 30 s si hi ha partit en directe, cada 5 min en repòs i cada 10 min les notícies.<br>
  <b>Fotos:</b> fcbarcelona.com (pàgina oficial de la plantilla); els jugadors que encara no hi surten mostren una silueta. <b>Vídeos:</b> YouTube (club, LALIGA, SPORT, Mundo Deportivo i Jijantes). Escut, fotos i vídeos són propietat del club i dels seus titulars; prototip de treball intern, no oficial.
 </div></footer>
 
