@@ -236,7 +236,7 @@ td.pts{font-weight:900}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
 .row>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:14px}.row .tvs{gap:8px}.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}
-.conv{margin-top:14px;text-align:left;font-size:12px}
+.conv{margin-top:24px;padding-top:18px;border-top:1px solid rgba(255,255,255,.18);text-align:left;font-size:12px}.cvgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px 18px}
 .convh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.convh b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}.convh a,.convh span{color:rgba(255,255,255,.75);font-size:11px;text-decoration:none}
 .cvg{margin-bottom:8px}.cvg small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:4px}.cvg>div{display:flex;flex-wrap:wrap;gap:5px}
 .cv{display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:2px 9px 2px 3px;font-size:11px;font-weight:600;cursor:pointer}.cv:not(:has(img)){padding-left:9px}
@@ -836,7 +836,7 @@ function callHtml(xi){
   const lab=p=>cnt[sn(p)]>1?p.name[0]+'. '+sn(p):sn(p);
   const chip=p=>`<span class="cv${on.has(p.id)?' on':''}" onclick="openPlayer('${p.id}')">${p.photo&&safeUrl(p.photo)?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(lab(p))}</span>`;
   return`<div class="conv"><div class="convh"><b>Convocatòria ${cc.club?'oficial':''} · ${cc.total}</b>${cc.url?`<a href="${esc(cc.url)}" target="_blank" rel="noopener noreferrer">fcbarcelona.cat ↗</a>`:''}</div>
-   ${[['G','Porters'],['D','Defenses'],['M','Migcampistes'],['F','Davanters']].map(([g,n])=>by(g).length?`<div class="cvg"><small>${n}</small><div>${by(g).map(chip).join('')}</div></div>`:'').join('')}</div>`;
+   <div class="cvgs">${[['G','Porters'],['D','Defenses'],['M','Migcampistes'],['F','Davanters']].map(([g,n])=>by(g).length?`<div class="cvg"><small>${n}</small><div>${by(g).map(chip).join('')}</div></div>`:'').join('')}</div></div>`;
 }
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
@@ -884,7 +884,7 @@ function renderHero(){
      ${live?'':`<div class="cd" id="cd"></div>`}
      <div class="meta2"><div class="ml"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span></div>
       ${nx.venue?`<div class="ml"><span>🏟 ${esc(nx.venue)}${capOf(nx)?` · aforament ${nf(capOf(nx))}`:''}</span></div>`:''}
-      <div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div></div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div><div id="callBox"></div></div></div>`;
+      <div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div></div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div></div></div><div id="callBox"></div>`;
     S.cdTarget=live?null:nx.date;tickCd();renderOnze();
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
