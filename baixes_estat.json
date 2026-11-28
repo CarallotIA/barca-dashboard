@@ -16,11 +16,20 @@
   "src": "fcb"
  },
  "3": {
-  "data": "2026-11-26T12:00:00+00:00",
-  "tipus": "doubt",
-  "motiu": "El jugador del primer equip pateix un esquinç lleu al turmell dret. El jugador del primer equip Alejandro Balde pateix un esquinç lleu al turmell dre…",
+  "data": "2026-11-28T12:59:03.296121+00:00",
+  "tipus": "out",
+  "motiu": "Baixa per al proper partit (roda de premsa de Flick)",
   "apps": 3,
-  "fins": null,
+  "fins": "2026-12-02T12:59:03.296121+00:00",
+  "causa": "lesio",
+  "src": "fcb"
+ },
+ "22": {
+  "data": "2026-11-28T12:59:03.296121+00:00",
+  "tipus": "out",
+  "motiu": "Baixa per al proper partit (roda de premsa de Flick)",
+  "apps": 11,
+  "fins": "2026-12-02T12:59:03.296121+00:00",
   "causa": "lesio",
   "src": "fcb"
  }
