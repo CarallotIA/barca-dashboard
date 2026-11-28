@@ -785,7 +785,7 @@ function renderKpis(){
   const rowOf=(name,r,rows,extra)=>{
     if(!r)return'';const s=r.s,gap=extra;
     return`<div class="kpis-t">${name}</div>`+[
-      ['Classificació',`${s.rank}è`,gap,true],
+      ['Classificació',ord(s.rank),gap,true],
       ['Punts',s.points,`${s.gamesPlayed} partits jugats`],
       ['Balanç',`${s.wins}-${s.ties}-${s.losses}`,'victòries · empats · derrotes'],
       ['Gols',`${s.pointsFor}:${s.pointsAgainst}`,`diferència ${s.pointDifferential>0?'+':''}${s.pointDifferential}`]
@@ -981,7 +981,7 @@ const TD=[ /* clau, etiqueta, grup, decimals, subtítol: t = total, a = % d'ence
  ['goals_conceded_team_match','Gols en contra per partit','Defensa',1,'t'],['clean_sheet_team','Porteries a zero','Defensa',0],['expected_goals_conceded_team','xG en contra','Defensa',1],['_xg_diff_team','Diferència de xG','Defensa',1],
  ['interception_team','Intercepcions per partit','Defensa',1,'t'],['total_tackle_team','Entrades per partit','Defensa',1,'t'],['effective_clearance_team','Rebutjos per partit','Defensa',1,'t'],['poss_won_att_3rd_team','Recuperacions al camp rival per partit','Defensa',1,'t'],['saves_team','Aturades per partit','Defensa',1,'t'],['_set_piece_goals_conceded_team','Gols encaixats de pilota aturada','Defensa',0],
  ['fk_foul_lost_team','Faltes per partit','Disciplina',1],['total_yel_card_team','Targetes grogues','Disciplina',0],['total_red_card_team','Targetes vermelles','Disciplina',0]];
-const ord=n=>n+(n===1?'r':n===2?'n':n===3?'r':'è');
+const ord=n=>n+(n===1?'r':n===2?'n':n===3?'r':n===4?'t':'è');   /* ordinals en català: 1r, 2n, 3r, 4t, 5è… */
 function recSum(pairs){const r={pj:0,v:0,e:0,d:0,gf:0,gc:0};for(const [s,c] of pairs){const x=((ST.data.rec||{})[s]||{})[c];if(x)for(const k in r)r[k]+=x[k]}return r}
 function recTiles(r){
   if(!r.pj)return'<div class="empty">Sense partits jugats.</div>';
