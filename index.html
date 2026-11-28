@@ -223,6 +223,7 @@ td.pts{font-weight:900}
 .heat{position:relative;aspect-ratio:105/68;border-radius:12px;overflow:hidden;background:#1c2536;border:1px solid var(--line)}.heat canvas,.heat svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mval{display:flex;gap:26px;margin-bottom:6px}.mval b{display:block;font-size:26px;font-weight:900;color:var(--or)}.mval small{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .tro{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.tro b{display:block}.tro b i{font-style:normal;color:var(--or)}.tro span{color:var(--mut);font-size:12px}.tro em{font-style:normal;color:var(--mut)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
 .spr{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;font-size:13px}
 .spr>span{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.spr .v{font-weight:800;text-align:right}.spr .p{color:var(--mut);text-align:right;min-width:60px}
@@ -359,7 +360,7 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .pitch{position:relative;aspect-ratio:68/100;max-height:720px;margin:0 auto;border-radius:14px;background:repeating-linear-gradient(0deg,#0f6b3a 0 9%,#0d5f34 9% 18%);border:2px solid rgba(255,255,255,.35);overflow:hidden}
 .pitch::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.35)}
 .pitch::after{content:"";position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;border:2px solid rgba(255,255,255,.35);border-radius:50%;transform:translate(-50%,-50%)}
-.pp{position:absolute;transform:translate(-50%,-50%);width:16.5%;text-align:center;cursor:pointer;z-index:2}
+.pp{position:absolute;transform:translate(-50%,-50%);width:13.5%;text-align:center;cursor:pointer;z-index:2}
 .pp .cut{position:relative;aspect-ratio:.72;display:flex;align-items:flex-end;justify-content:center}
 .pp .cut img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
 .pp .cut.nocut{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='36' r='17' fill='white' fill-opacity='.6'/><path d='M14 100c0-24 15-38 36-38s36 14 36 38z' fill='white' fill-opacity='.6'/></svg>") center bottom/80% no-repeat}
@@ -693,7 +694,7 @@ const ROL={3:['LI',-2],2:['LI',-2],23:['LD',2],5:['DC',.5],18:['DC',-.5],15:['DC
   11:['EE',-1],14:['EE',-2],17:['EE',-2],10:['ED',2],19:['ED',2],9:['DC9',0],27:['DC9',0],29:['DC9',0]};
 const rolOf=p=>(ROL[p.jersey]||[p.pos,0])[0],sideOf=p=>(ROL[p.jersey]||[0,0])[1];
 const FORM={'4-3-3':{D:4,M:3,F:3},'4-4-2':{D:4,M:4,F:2},'3-4-3':{D:3,M:4,F:3}};
-const YPOS={G:83,D:63,M:42,F:20};
+const YPOS={G:86,D:66,M:44,F:21};
 /* Convocatòria oficial: ESPN publica la llista del rival i del Barça només quan el club la fa pública (~1 dia abans) */
 async function loadCall(){
   S.call=null;S.xi=null;
@@ -736,7 +737,7 @@ function renderOnze(){
   let h='';
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
-    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"><span class="pn">${p.jersey??''}</span></div><b>${esc(p.name.split(' ').slice(-1)[0])}</b></div>`}));
+    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(p.name.split(' ').slice(-1)[0])}</b></div>`}));
   el.innerHTML=h;
 }
 
@@ -1020,6 +1021,26 @@ function teamTiles(tm,ranked){
   }
   return h;
 }
+/* Líders de l'equip: el que a FotMob és «Estadístiques de jugadors» (sense la puntuació). t = total, p = per 90 minuts (≥300 min). */
+const LD=[
+ ['goals','Màxim golejador','Atac','t',0],['assists','Assistències','Atac','t',0],['_ga','Gols + assistències','Atac','t',0],['goals','Gols per 90','Atac','p',2],['expected_goals','xG','Atac','t',1],['expected_goals','xG per 90','Atac','p',2],['expected_goals_on_target','xGOT','Atac','t',1],['ShotsOnTarget','Xuts a porteria per 90','Atac','p',2],['shots','Xuts per 90','Atac','p',2],['_xgxa','xG + xA per 90','Atac','p',2],
+ ['chances_created','Ocasions creades','Creació i passades','t',0],['big_chance_created_team_title','Ocasions clares creades','Creació i passades','t',0],['expected_assists','xA','Creació i passades','t',1],['expected_assists','xA per 90','Creació i passades','p',2],['successful_passes','Passades completades per 90','Creació i passades','p',1],['long_balls_accurate','Passades llargues per 90','Creació i passades','p',1],['line_breaking_passes','Passades que trenquen línies per 90','Creació i passades','p',1],['dribbles_succeeded','Regats completats per 90','Creació i passades','p',1],['penalty_won_title','Penals aconseguits','Creació i passades','t',0],
+ ['defensive_actions','Accions defensives per 90','Defensa','p',1],['matchstats.headers.tackles','Entrades per 90','Defensa','p',1],['interceptions','Intercepcions per 90','Defensa','p',1],['clearances','Rebutjos per 90','Defensa','p',1],['recoveries','Recuperacions per 90','Defensa','p',1],['poss_won_att_3rd_team_title','Recuperacions al camp rival per 90','Defensa','p',1],
+ ['clean_sheet_team_title','Porteries a zero','Porters','t',0,1],['save_percentage','% d\'aturades','Porters','t',1,1],['saves','Aturades per 90','Porters','p',1,1],['goals_prevented','Gols evitats','Porters','t',2,1],['goals_conceded','Gols encaixats per 90 (menys és millor)','Porters','p',2,1,1],['keeper_high_claim','Centres atrapats per 90','Porters','p',2,1],['keeper_sweeper','Sortides com a líbero per 90','Porters','p',2,1],
+ ['fouls','Faltes comeses per 90','Disciplina','p',1],['yellow_cards','Targetes grogues','Disciplina','t',0],['red_cards','Targetes vermelles','Disciplina','t',0],['_min','Minuts jugats','Disciplina','t',0]];
+function leadersHtml(){
+  const rows=stRows();if(!rows.length)return'';
+  const val=(r,k,m)=>k==='_min'?r.o.min:k==='_ga'?(r.o.v.goals||0)+(r.o.v.assists||0):k==='_xgxa'?(r.o.min>=300?((r.o.v.expected_goals||0)+(r.o.v.expected_assists||0))/r.o.min*90:null):m==='p'?(r.o.min>=300?val90(k,r.o):null):r.o.v[k];
+  let h='',grp='';
+  const cards=LD.map(([k,lab,g,m,d,isGk,asc])=>{
+    const l=rows.filter(r=>(r.p.pos==='G')===!!isGk).map(r=>({r,v:val(r,k,m)})).filter(x=>x.v!=null&&(asc?true:x.v>0)).sort((a,b)=>asc?a.v-b.v:b.v-a.v).slice(0,5);
+    return{g,html:l.length?`<div class="card"><h2>${lab}</h2>${l.map(x=>`<div class="hbar" style="cursor:pointer" onclick="openStatPlayer('${x.r.pid}',ST.season,ST.comp)"><span class="n">${esc(x.r.p.n)}</span><div class="b"><i style="width:${asc?Math.max(6,(1-(x.v-l[0].v)/(l[l.length-1].v-l[0].v||1))*100):x.v/l[0].v*100}%"></i></div><span class="v">${k==='save_percentage'?nf(x.v,1)+'%':nf(x.v,d)}</span></div>`).join('')}</div>`:''};
+  }).filter(c=>c.html);
+  if(!cards.length)return'';
+  h+=`<div class="sth" style="margin-top:30px">Líders de l'equip</div><div class="legend" style="margin:-4px 0 4px"><span>Els rànquings «per 90» només compten jugadors amb almenys 300 minuts. Toca un jugador per veure'n la fitxa.</span></div>`;
+  for(const c of cards){if(c.g!==grp){if(grp)h+='</div>';grp=c.g;h+=`<div class="sth">${grp}</div><div class="lgrid">`}h+=c.html}
+  return h+'</div>';
+}
 function stTeamHtml(){
   const D=ST.data,pairs=stPairs();
   if(!pairs.length)return'<div class="empty">Sense dades per a aquesta selecció.</div>';
@@ -1035,6 +1056,7 @@ function stTeamHtml(){
       const tm=(D.team[s]||{})[c]||{},r=((D.rec||{})[s]||{})[c]||{};
       return`<tr data-s="${s}" data-c="${c}" class="stcmp"><td class="pn">${s} · ${esc(cName(c))}</td><td>${r.pj??'–'}</td><td>${r.pj?`${r.v}-${r.e}-${r.d}`:'–'}</td>${key.map((k,i)=>`<td>${tm[k]?nf(tm[k][0],dd[i]):'–'}</td>`).join('')}</tr>`}).join('')+`</tbody></table></div><div class="legend" style="margin-top:10px"><span>Toca una fila per veure'n tot el detall.</span></div>`;
   }
+  h+=leadersHtml();
   h+=heatHtml(Object.values(D.players),pairs,'hmTeam',"Mapa de calor de l'equip");
   return h;
 }
