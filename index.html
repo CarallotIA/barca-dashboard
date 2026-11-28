@@ -134,7 +134,7 @@ main{padding:26px 0 60px}
 .row .t.r{justify-content:flex-end;text-align:right}
 .row .t img{width:26px;height:26px;object-fit:contain;flex:none}
 .row:not(.cmp)>div:last-child{display:flex;gap:14px;align-items:center;flex-wrap:nowrap;justify-content:flex-end}
-.row.cmp{grid-template-columns:96px minmax(0,1fr) auto}
+.row.cmp{grid-template-columns:118px minmax(0,1fr) 118px}
 .row.cmp .dx{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px}
 .row.cmp .tv{height:18px;padding:0 1px}.row.cmp .tv img{height:14px;max-width:44px}.row.cmp .tv.ora img{height:16px}
 .row.cmp .tvs{gap:5px;justify-content:flex-start}.row.cmp .comp{font-size:9px;padding:2px 7px}
@@ -560,6 +560,7 @@ const ago=d=>{const s=(Date.now()-d.getTime())/1000;if(s<90)return 'ara mateix';
 const compName=n=>{n=n||'';if(/LALIGA/i.test(n))return 'LaLiga';if(/Champions/i.test(n))return 'Champions';if(/Gamper/i.test(n))return 'Trofeu Gamper';if(/Friendly/i.test(n))return 'Amistós';if(/Copa del Rey/i.test(n))return 'Copa del Rei';if(/Super/i.test(n))return 'Supercopa';return n};
 const COMPLOGO={'LaLiga':'liga','Champions':'ucl','Copa del Rei':'copa','Supercopa':'super'};
 const compBadge=(c,big)=>COMPLOGO[c]?`<span class="cl${big?' big':''} ${COMPLOGO[c]}" title="${esc(c)}"><img src="logos/${COMPLOGO[c]}.png" alt="${esc(c)}"></span>`:`<span class="comp ${compKey(c)}">${esc(c)}</span>`;
+const shortName=n=>{const w=String(n||'').split(' ');return w.length>1?w.slice(1).join(' '):String(n||'')};
 const compKey=n=>n==='LaLiga'?'liga':n==='Champions'?'ucl':'alt';
 
 /* ======== Estat ======== */
@@ -831,7 +832,7 @@ function callHtml(xi){
   const cc=currentCall();
   if(!cc)return'<div class="conv"><div class="convh"><b>Convocatòria</b><span>Encara no s&#39;ha publicat</span></div></div>';
   const ps=S.roster.filter(p=>cc.set.has(String(p.jersey))),by=g=>ps.filter(p=>p.pos===g).sort((a,b)=>(a.jersey??99)-(b.jersey??99)),on=new Set(xi.map(p=>p.id));
-  const sn=p=>{const w=p.name.split(' ');return w.length>1?w.slice(1).join(' '):p.name},cnt={};ps.forEach(p=>cnt[sn(p)]=(cnt[sn(p)]||0)+1);
+  const sn=p=>shortName(p.name),cnt={};ps.forEach(p=>cnt[sn(p)]=(cnt[sn(p)]||0)+1);
   const lab=p=>cnt[sn(p)]>1?p.name[0]+'. '+sn(p):sn(p);
   const chip=p=>`<span class="cv${on.has(p.id)?' on':''}" onclick="openPlayer('${p.id}')">${p.photo&&safeUrl(p.photo)?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(lab(p))}</span>`;
   return`<div class="conv"><div class="convh"><b>Convocatòria ${cc.club?'oficial':''} · ${cc.total}</b>${cc.url?`<a href="${esc(cc.url)}" target="_blank" rel="noopener noreferrer">fcbarcelona.cat ↗</a>`:''}</div>
@@ -850,7 +851,7 @@ function renderOnze(){
   let h=PITCHSVG;
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
-    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(p.name.split(' ').slice(-1)[0])}</b></div>`}));
+    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(shortName(p.name))}</b></div>`}));
   el.innerHTML=h;
 }
 
@@ -1392,7 +1393,7 @@ function renderStats(){
   const sh=S.roster.reduce((a,p)=>({s:a.s+(p.st.totalShots||0),o:a.o+(p.st.shotsOnTarget||0),g:a.g+(p.st.totalGoals||0)}),{s:0,o:0,g:0});
   const gk=S.roster.filter(p=>p.pos==='G'&&p.st.appearances>0).sort((a,b)=>b.st.appearances-a.st.appearances)[0];
   $('#gkShots').innerHTML=`<div class="split"><div><small>Xuts de l'equip</small><b>${sh.s}</b><span>${sh.o} a porteria (${sh.s?Math.round(sh.o/sh.s*100):0}%) · ${sh.g} gols</span></div>
-   <div><small>Porter titular</small><b>${gk?esc(gk.name.split(' ').slice(-1)[0]):'–'}</b><span>${gk?`${gk.st.saves||0} aturades · ${gk.st.goalsConceded||0} gols encaixats`:''}</span></div></div>`;
+   <div><small>Porter titular</small><b>${gk?esc(shortName(gk.name)):'–'}</b><span>${gk?`${gk.st.saves||0} aturades · ${gk.st.goalsConceded||0} gols encaixats`:''}</span></div></div>`;
 }
 
 /* ======== Notícies ======== */
