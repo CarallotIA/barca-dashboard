@@ -562,9 +562,11 @@ def main():
     if not n and not v:
         sys.exit("Cap font ha respost; no es modifica feeds.js.")
     print("Baixes (detecció automàtica):")
+    ret = {}
     try:
         import baixes
         bx = baixes.update(n)
+        ret = baixes.LAST_RETORNS
     except Exception as ex:
         print("  (baixes no disponibles:", ex, ")")
         bx = None
@@ -588,7 +590,7 @@ def main():
         co = None
     print("Estadístiques de jugador (FotMob):")
     ps = pstats()
-    data = {"generated": iso(datetime.now(timezone.utc)), "news": n, "videos": v, "baixes": bx, "pstats": ps, "coach": co, "tv": tvd, "pods": pd}
+    data = {"generated": iso(datetime.now(timezone.utc)), "news": n, "videos": v, "baixes": bx, "retorns": ret, "pstats": ps, "coach": co, "tv": tvd, "pods": pd}
     OUT.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     print(f"OK: {len(n)} notícies i {len(v)} vídeos a {OUT.name}")
 

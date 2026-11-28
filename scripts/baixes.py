@@ -12,6 +12,12 @@ from pathlib import Path
 import os
 HERE = Path(os.environ.get("DATA_DIR") or Path(__file__).parent.parent)
 STATE = HERE / "baixes_estat.json"
+RET_FILE = HERE / "retorns.json"      # jugadors que tornen d'una lesió (Flick no els fa titulars el primer partit); la web ho aixeca quan ja han jugat
+LAST_RETORNS = {}
+# Retorns coneguts que el detector no pot reconstruir (la baixa ja havia caducat): dorsal -> (data del retorn, motiu)
+SEED_RETORNS = {"16": ("2026-11-28T10:47:54+00:00", "Rodri: torna de lesió (alta confirmada per Flick)"),
+                "15": ("2026-11-28T10:47:54+00:00", "Christensen: torna de lesió (alta confirmada per Flick)")}
+INJURY = re.compile(r"lesion|esguince|rotura|fractura|contractura|distension|tendinitis|cirugia|operad|sindesm|molestias|fisura")
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams/83/roster"
 UA = {"User-Agent": "Mozilla/5.0"}
 COMMON = {"lopez", "garcia", "martin", "rodriguez", "gonzalez", "hernandez", "alonso", "perez"}  # cognoms que confonen amb altra gent
@@ -132,24 +138,40 @@ def update(news):
     apps = {p["j"]: p["apps"] for p in players}
     names = {p["j"]: p["name"] for p in players}
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    try:
+        retorns = json.loads(RET_FILE.read_text(encoding="utf-8")) if RET_FILE.exists() else {}
+    except Exception:
+        retorns = {}
+    for j, (d0, m0) in SEED_RETORNS.items():
+        retorns.setdefault(j, {"data": d0, "motiu": m0})
     for j, (date, kind, title, until) in detect(news, players).items():
         old = state.get(j)
         if old and datetime.fromisoformat(old["data"]) >= date:
             continue
         if kind == "return":
+            if old and old.get("causa") == "lesio":
+                retorns[j] = {"data": date.isoformat(), "motiu": names.get(j, j) + ": torna de lesió"}
             state.pop(j, None)
         else:
-            state[j] = {"data": date.isoformat(), "tipus": kind, "motiu": title, "apps": apps.get(j, 0), "fins": until}
+            nt = norm(title)
+            causa = "sancio" if "sancion" in nt else "lesio" if INJURY.search(nt) else "altres"
+            state[j] = {"data": date.isoformat(), "tipus": kind, "motiu": title, "apps": apps.get(j, 0), "fins": until, "causa": causa}
     result = {}
     for j in list(state):
         s = state[j]
         age = now - datetime.fromisoformat(s["data"])
         limit = timedelta(days=5) if s["tipus"] == "doubt" else timedelta(days=60)
         if j not in apps or age > limit or (s.get("fins") and now > datetime.fromisoformat(s["fins"])) or apps[j] > s.get("apps", 0) and age > timedelta(hours=30):
+            if s.get("causa") == "lesio" and s["tipus"] == "out":
+                retorns[j] = {"data": now.isoformat(), "motiu": names.get(j, j) + ": torna de lesió"}
             del state[j]
             continue
         result[j] = ("Dubtós" if s["tipus"] == "doubt" else "Baixa") + " · " + s["motiu"]
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    global LAST_RETORNS
+    retorns = {j: r for j, r in retorns.items() if now - datetime.fromisoformat(r["data"]) < timedelta(days=14) and j not in result}
+    RET_FILE.write_text(json.dumps(retorns, ensure_ascii=False, indent=1), encoding="utf-8")
+    LAST_RETORNS = retorns
     for j, m in result.items():
         print(f"  ⚕ {names.get(j, j)}: {m}")
     return result
