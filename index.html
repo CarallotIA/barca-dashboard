@@ -469,10 +469,10 @@ footer b{color:var(--txt)}
 
  <!-- ESTADÍSTIQUES -->
  <section class="view" id="v-estadistiques">
-  <div class="sec-title">Estadístiques</div><div class="sec-sub">De l'equip i de cada jugador, per temporada i competició. Font: FotMob (sense puntuacions).</div>
+  <div class="sec-title">Estadístiques</div><div class="sec-sub">De l'equip i de cada jugador, per temporada i competició. Font: FotMob.</div>
   <div class="filters" id="stFilters"></div>
   <div id="stBody"><div class="skel" style="height:220px"></div></div>
-  <div class="sec-title" style="font-size:20px;margin-top:34px">Aquesta temporada, en directe</div><div class="sec-sub">Calculades a partir dels resultats i de la fitxa de cada jugador.</div>
+  <div class="sec-title" style="font-size:20px;margin-top:34px">Aquesta temporada, en directe</div>
   <div class="grid g2" style="margin-bottom:18px">
    <div class="card"><h2>Gols a favor i en contra · últims 12 partits</h2><div id="goalsChart"></div></div>
    <div class="card"><h2>Punts acumulats · LaLiga</h2><div id="ptsChart"></div></div>
@@ -819,7 +819,7 @@ function renderOnze(){
   let {team,rows:prow,ret:retl}=pickEleven('4-3-3'),off=false;
   if(S.xi){const xi=S.roster.filter(p=>S.xi.set.has(String(p.jersey)));
     if(xi.length===11){prow=null;const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
-  const pn=$('#pitchNote');if(pn)pn.innerHTML=!off&&retl&&retl.length?`<span>Tornen de lesió i no entren al onze (Flick no els fa titulars el primer partit): <b>${retl.map(p=>esc(p.name)).join(', ')}</b></span>`:'';
+  const pn=$('#pitchNote');if(pn)pn.innerHTML='';
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
   let h=PITCHSVG;
@@ -1040,7 +1040,7 @@ function psBars(kind){
   const mx=kind==='dr'?l[0].d.dr:100;
   return l.map(x=>{const v=kind==='dr'?x.d.dr:x.d.pp,sub=kind==='dr'?(x.d.drp!=null?x.d.drp+'%':''):x.d.pa+' compl.';
     return`<div class="hbar" style="cursor:pointer;grid-template-columns:140px 1fr 78px" onclick="openPlayer('${x.p.id}')"><span class="n">${esc(x.p.name)}</span><div class="b"><i style="width:${v/mx*100}%"></i></div><span class="v" style="white-space:nowrap">${kind==='dr'?v+' <small style="color:var(--mut);font-weight:500">('+sub+')</small>':v+'%'}</span></div>`}).join('')
-   +`<div class="legend"><span>${kind==='dr'?'Entre parèntesis, % d\'èxit. ':'Només jugadors amb ≥150 passades completades ('+'sense porters). '}Temporada de LaLiga · FotMob</span></div>`;
+   ;
 }
 /* ======== Estadístiques per temporada i competició (stats.json: equip + jugadors, FotMob) ======== */
 const ST_URLS=['https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/stats.json','stats.json'];
@@ -1134,7 +1134,7 @@ function leadersHtml(){
     return{g,html:l.length?`<div class="card"><h2>${lab}</h2>${l.map(x=>`<div class="hbar" style="cursor:pointer" onclick="openStatPlayer('${x.r.pid}',ST.season,ST.comp)"><span class="n">${esc(x.r.p.n)}</span><div class="b"><i style="width:${asc?Math.max(6,(1-(x.v-l[0].v)/(l[l.length-1].v-l[0].v||1))*100):x.v/l[0].v*100}%"></i></div><span class="v">${k==='save_percentage'?nf(x.v,1)+'%':nf(x.v,d)}</span></div>`).join('')}</div>`:''};
   }).filter(c=>c.html);
   if(!cards.length)return'';
-  h+=`<div class="sth" style="margin-top:30px">Líders de l'equip</div><div class="legend" style="margin:-4px 0 4px"><span>Els rànquings «per 90» només compten jugadors amb almenys 300 minuts. Toca un jugador per veure'n la fitxa.</span></div>`;
+  h+=`<div class="sth" style="margin-top:30px">Líders de l'equip</div>`;
   for(const c of cards){if(c.g!==grp){if(grp)h+='</div>';grp=c.g;h+=`<div class="sth">${grp}</div><div class="lgrid">`}h+=c.html}
   return h+'</div>';
 }
@@ -1145,9 +1145,8 @@ function stTeamHtml(){
   if(pairs.length===1){
     const [s,c]=pairs[0],tm=(D.team[s]||{})[c]||{};
     h+=teamTiles(tm,true);
-    h+=`<div class="legend" style="margin-top:12px"><span>La barra i la posició són el lloc que ocupa el Barça entre els equips de la competició per a cada estadística (segons l'ordre del rànquing de FotMob).</span></div>`;
   }else{
-    h+=teamTiles(aggTeam(pairs),false)+`<div class="legend" style="margin-top:12px"><span>Xifres sumades (o mitjanes ponderades pels partits) de les competicions triades. Tria'n una per veure el lloc al rànquing.</span></div>`;
+    h+=teamTiles(aggTeam(pairs),false);
     const key=['goals_team_match','goals_conceded_team_match','possession_percentage_team','expected_goals_team','clean_sheet_team','accurate_pass_team'],lab=['Gols/partit','Gols en contra/partit','Possessió %','xG','Porteries a zero','Passades compl./partit'],dd=[1,1,1,1,0,0];
     h+=`<div class="sth">Comparativa</div><div class="stw"><table><thead><tr><th class="pn">Temporada · competició</th><th>PJ</th><th>V-E-D</th>${lab.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+pairs.map(([s,c])=>{
       const tm=(D.team[s]||{})[c]||{},r=((D.rec||{})[s]||{})[c]||{};
@@ -1225,7 +1224,7 @@ function stPlayersHtml(){
     const gr=all.filter(r=>keeper(r)&&byQ(r)).sort((a,b)=>b.o.min-a.o.min);
     if(gr.length)h+=`<div class="sth">Porters</div>`+tbl(gr,['_mp','_st','_min','saves','save_percentage','goals_conceded','goals_prevented','clean_sheet_team_title','successful_passes_accuracy'],false,true);
   }
-  return h+`<div class="legend" style="margin-top:10px"><span>Toca un jugador per veure'n la fitxa completa. Toca una columna per ordenar${ST.per90?' · valors per cada 90 minuts (els % i la velocitat no canvien)':''}.</span></div>`;
+  return h+`<div class="legend" style="margin-top:10px"><span>Toca un jugador per veure'n la fitxa completa. Toca una columna per ordenar.</span></div>`;
 }
 /* --- Fitxa de jugador (a la manera de FotMob, amb l'estil del dashboard) --- */
 function statPlayerHtml(){
@@ -1253,7 +1252,7 @@ function statPlayerHtml(){
      seasons.map(s=>{const q=aggP(p,Object.keys(p.s[s]).filter(c=>P.comp==='all'||c===P.comp).map(c=>[s,c]));if(!q)return'';
       return`<tr style="cursor:default"><td class="pn">${s}</td><td>${q.mp}</td><td>${nf(q.min)}</td>${gk?`<td>${nf(q.v.goals_conceded||0)}</td><td>${nf(q.v.saves||0)}</td>`:`<td>${nf(q.v.goals||0)}</td><td>${nf(q.v.assists||0)}</td><td>${nf(q.v.expected_goals||0,1)}</td><td>${nf(q.v.expected_assists||0,1)}</td>`}</tr>`}).join('')+'</tbody></table></div>';
   }
-  return h+`<div class="legend" style="margin-top:12px"><span>Font: FotMob. Les competicions amb poc minutatge poden tenir menys estadístiques.</span></div>`;
+  return h;
 }
 
 /* --- Mapa de calor (tocs de pilota; quadrícula 21×14 de FotMob) --- */
@@ -1266,7 +1265,7 @@ function heatHtml(pl,pairs,id,title){
   const L='stroke="rgba(255,255,255,.3)" stroke-width=".35" fill="none"';
   return`<div class="sth">${title}</div><div class="heat"><canvas id="${id}" width="105" height="68"></canvas>
    <svg viewBox="0 0 105 68" aria-hidden="true"><g ${L}><rect x=".2" y=".2" width="104.6" height="67.6" rx="2"/><line x1="52.5" x2="52.5" y1="0" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect y="13.85" width="16.5" height="40.3"/><rect x="88.5" y="13.85" width="16.5" height="40.3"/><rect y="24.85" width="5.5" height="18.3"/><rect x="99.5" y="24.85" width="5.5" height="18.3"/></g></svg></div>
-   <div class="legend"><span>Atac cap a la dreta → · zones on més ha tocat la pilota (${nf(n)} accions)</span></div>`;
+   <div class="legend"><span>Atac cap a la dreta →</span></div>`;
 }
 function drawHeat(id='hmCv'){
   const cv=document.getElementById(id),_g=_hmG[id];if(!cv||!_g)return;
@@ -1351,7 +1350,7 @@ function renderStats(){
   $('#barAssists').innerHTML=hbars(S.roster,'goalAssists','Sense assistències');
   const cl=S.roster.map(p=>({p,y:p.st.yellowCards||0,r:p.st.redCards||0})).filter(x=>x.y+x.r>0).sort((a,b)=>(b.y+b.r)-(a.y+a.r)||b.r-a.r).slice(0,8);
   const cmax=cl[0]?cl[0].y+cl[0].r:1;
-  $('#barCards').innerHTML=cl.length?cl.map(x=>`<div class="hbar" style="cursor:pointer" onclick="openPlayer('${x.p.id}')"><span class="n">${esc(x.p.name)}</span><div class="b" style="display:flex">${x.y?`<i style="width:${x.y/cmax*100}%;background:#f5c84b;border-radius:0"></i>`:''}${x.r?`<i style="width:${x.r/cmax*100}%;background:#ff5d73;border-radius:0"></i>`:''}</div><span class="v" style="white-space:nowrap">${x.y?x.y+'🟨':''}${x.r?' '+x.r+'🟥':''}</span></div>`).join('')+'<div class="legend"><span>Ordenat pel total de targetes</span></div>':'<div class="empty">Sense targetes</div>';
+  $('#barCards').innerHTML=cl.length?cl.map(x=>`<div class="hbar" style="cursor:pointer" onclick="openPlayer('${x.p.id}')"><span class="n">${esc(x.p.name)}</span><div class="b" style="display:flex">${x.y?`<i style="width:${x.y/cmax*100}%;background:#f5c84b;border-radius:0"></i>`:''}${x.r?`<i style="width:${x.r/cmax*100}%;background:#ff5d73;border-radius:0"></i>`:''}</div><span class="v" style="white-space:nowrap">${x.y?x.y+'🟨':''}${x.r?' '+x.r+'🟥':''}</span></div>`).join(''):'<div class="empty">Sense targetes</div>';
   const lg=S.all.filter(e=>e.state==='post'&&e.comp==='LaLiga');
   const ha=h=>{const l=lg.filter(e=>e.home===h);return{w:l.filter(e=>e.res==='W').length,d:l.filter(e=>e.res==='D').length,l:l.filter(e=>e.res==='L').length,f:l.reduce((a,e)=>a+e.gf,0),c:l.reduce((a,e)=>a+e.ga,0)}};
   const H=ha(true),A=ha(false);
