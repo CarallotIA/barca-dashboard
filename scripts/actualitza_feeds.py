@@ -12,7 +12,7 @@ Afegir una font: edita NEWS o YT aquí sota.
 """
 import json, re, sys, time, urllib.parse, urllib.request, html
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -41,6 +41,8 @@ YT = [
     {"key": "sport", "id": "UC-KNOeH9Cz2Ch3HMujlaTow", "filter": True},   # SPORT
     {"key": "md", "id": "UCWSZJ4r3s5xk8zICXEveFpg", "filter": True},      # Mundo Deportivo
     {"key": "gr", "id": "UC0Cbaofl1u2ZSCUjZ9yy-wg"},                     # Gerard Romero (Jijantes)
+    {"key": "blaya", "id": "UCzLn2saj8GW_Xc3jvhuPmpQ", "filter": True},   # Albert Blaya Sensat (només si parla del Barça)
+    {"key": "delmas", "id": "UCwIXyX2hawU0pe_5e3Hb8cA"},                 # Alex Delmas (contingut del Barça)
 ]
 MAX_PER_FEED = 25
 EXCLUDE = {"Barça Official Store"}
@@ -65,8 +67,70 @@ def iso(d):
     return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+BROWSER_UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+              "Accept": "text/html,application/json,*/*", "Accept-Language": "ca,es;q=0.8"}
+MESOS_CA = {"gen": 1, "febr": 2, "març": 3, "abr": 4, "maig": 5, "juny": 6, "jul": 7, "ag": 8, "set": 9, "oct": 10, "nov": 11, "des": 12}
+
+
+def get_browser(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers=BROWSER_UA), timeout=30).read()
+
+
+def ca_date(s):
+    """«Fa 2 h», «Fa 25 min», «26 de nov. 26» → datetime UTC (aproximat)."""
+    now = datetime.now(timezone.utc)
+    m = re.search(r"Fa\s+(\d+)\s*(min|h|d)", s)
+    if m:
+        n, u = int(m.group(1)), m.group(2)
+        return now - (timedelta(minutes=n) if u == "min" else timedelta(hours=n) if u == "h" else timedelta(days=n))
+    m = re.search(r"(\d{1,2})\s+d[e’']\s*([a-zç]+)\.?\s+(\d{2})", s.replace("’", "’"))
+    if m and m.group(2) in MESOS_CA:
+        return datetime(2000 + int(m.group(3)), MESOS_CA[m.group(2)], int(m.group(1)), 12, 0, tzinfo=timezone.utc)
+    return now
+
+
+def fcb_cat_news(limit=14):
+    """Notícies del primer equip a fcbarcelona.cat (no té RSS: es llegeix la pàgina)."""
+    base = "https://www.fcbarcelona.cat"
+    page = get_browser(base + "/ca/futbol/primer-equip/noticies/").decode("utf-8", "ignore")
+    parts = re.split(r'(?=<a href="/ca/futbol/primer-equip/noticies/\d+/)', page)[1:]
+    out, seen = [], set()
+    for p in parts:
+        href = re.match(r'<a href="([^"?]+)', p).group(1)
+        if href in seen:
+            continue
+        mt = re.search(r'class="(?:thumbnail__title|news-hero__title)[^"]*">\s*([\s\S]*?)\s*</', p)
+        title = plain(mt.group(1)) if mt else ""
+        if not title:
+            continue
+        seen.add(href)
+        md = re.search(r'class="thumbnail__desc">([\s\S]*?)</div>', p)
+        mi = re.search(r'data-image-src="(https://[^"?, ]+)(?:\?[^"]*)?"', p) or re.search(r'srcset="(https://[^"?, ]+)', p)
+        mtm = re.search(r'<time class="(?:thumbnail__time|content-time)">([\s\S]*?)</time>', p)
+        out.append({"srcName": "FCBarcelona.cat", "title": title, "desc": plain(md.group(1)) if md else "",
+                    "img": (mi.group(1) + "?width=640&height=360") if mi else "", "url": base + href,
+                    "date": iso(ca_date(plain(mtm.group(1)) if mtm else ""))})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def cafe_baviera_news(limit=3):
+    """Una crònica per partit (Xavier Bosch). El seu RSS surt buit: es fa servir l'API de WordPress."""
+    j = json.loads(get_browser("https://www.cafebaviera.cat/wp-json/wp/v2/posts?per_page=%d&_fields=date_gmt,link,title,content" % limit))
+    return [{"srcName": "Cafè Baviera", "title": plain(p["title"]["rendered"]), "desc": plain(p["content"]["rendered"])[:240], "img": "",
+             "url": p["link"], "date": iso(datetime.fromisoformat(p["date_gmt"]).replace(tzinfo=timezone.utc))} for p in j]
+
+
 def news():
     out = []
+    for name, fn in (("FCBarcelona.cat", fcb_cat_news), ("Cafè Baviera", cafe_baviera_news)):
+        try:
+            r = fn()
+            out += r
+            print(f"  ✓ {name}: {len(r)}")
+        except Exception as e:
+            print(f"  ✗ {name}: {e}")
     for s in NEWS:
         try:
             root = ET.fromstring(get(s["url"]))

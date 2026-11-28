@@ -277,6 +277,10 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .tv.ora img{height:16px}
 .tv.txt{font-size:10px;font-weight:800;color:#0b1220;letter-spacing:.03em}
 .tv.pend{white-space:nowrap;background:transparent;color:var(--mut);font-weight:600;border-style:dashed;font-size:10px;box-shadow:none;height:auto;padding:3px 8px}
+.rads{display:inline-flex;gap:6px;align-items:center}.radi{font-size:14px;opacity:.85}
+.rad{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.12);color:#fff;font-size:8px;font-weight:800;text-decoration:none;border:1px solid var(--line);opacity:.85;transition:opacity .15s,transform .15s}
+.rad img{width:100%;height:100%;object-fit:cover;display:block}.rad:hover{opacity:1;transform:translateY(-1px)}
+.rad.r1{width:auto;padding:0 6px;background:#ff6a00;color:#fff;letter-spacing:.04em;font-size:10px}
 .tvs{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .pod{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -651,14 +655,16 @@ async function loadNews(force){
   renderNews();renderStatus();
 }
 
-const SRC={fcb:'FC Barcelona',laliga:'LALIGA EA SPORTS',sport:'SPORT',md:'Mundo Deportivo',gr:'Jijantes · Gerard Romero'};
+const SRC={fcb:'FC Barcelona',laliga:'LALIGA EA SPORTS',sport:'SPORT',md:'Mundo Deportivo',gr:'Jijantes · Gerard Romero',blaya:'Albert Blaya',delmas:'Alex Delmas'};
 /* Per afegir un canal: copia una línia, posa-hi el seu channel_id (UC…) i, si no és 100% del Barça, filter:true */
 const YT=[
   {key:'fcb',id:'UC14UlmYlSNiQCBe9Eookf_A'},
   {key:'laliga',id:'UCTv-XvfzLX3i4IGWAm4sbmA',filter:true},
   {key:'sport',id:'UC-KNOeH9Cz2Ch3HMujlaTow',filter:true},
   {key:'md',id:'UCWSZJ4r3s5xk8zICXEveFpg',filter:true},
-  {key:'gr',id:'UC0Cbaofl1u2ZSCUjZ9yy-wg'}
+  {key:'gr',id:'UC0Cbaofl1u2ZSCUjZ9yy-wg'},
+  {key:'blaya',id:'UCzLn2saj8GW_Xc3jvhuPmpQ',filter:true},
+  {key:'delmas',id:'UCwIXyX2hawU0pe_5e3Hb8cA'}
 ];
 const ytFeed=id=>R2J('https://www.youtube.com/feeds/videos.xml?channel_id='+id);
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
@@ -767,7 +773,7 @@ function renderHero(){
       <div>${live?`<div class="score">${nx.home?nx.gf:nx.ga} – ${nx.home?nx.ga:nx.gf}</div>`:`<div class="mid">VS</div>`}</div>
       <div class="tm">${crest(l[1])}${esc(ln[1])}</div></div>
      ${live?'':`<div class="cd" id="cd"></div>`}
-     <div class="meta"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span>${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}${nx.venue?`<span>🏟 ${esc(nx.venue)}</span>`:''}</div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div></div></div>`;
+     <div class="meta"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span>${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span>${nx.venue?`<span>🏟 ${esc(nx.venue)}</span>`:''}</div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div></div></div>`;
     S.cdTarget=live?null:nx.date;tickCd();renderOnze();
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
@@ -828,6 +834,13 @@ function renderTop(){
 }
 $('#tfilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tm=b.dataset.tm;renderTop()});
 function tvKey(d){return d.toLocaleString('sv-SE',{timeZone:TZ}).slice(0,16)}
+/* Ràdio: enllaços discrets als directes de La TdT (Catalunya Ràdio) i El Barça juga a RAC1; al mòbil s'obren a l'app si la tens instal·lada */
+function radioHtml(){
+  const tdt=((S.pods||[]).find(p=>p.key==='tercer')||{}).img;
+  return`<span class="rads" title="Ràdio en directe"><span class="radi" aria-hidden="true">📻</span>
+   <a class="rad" href="https://www.3cat.cat/3cat/directes/catalunya-radio/" target="_blank" rel="noopener noreferrer" title="La TdT · Catalunya Ràdio en directe" aria-label="La TdT, Catalunya Ràdio en directe">${tdt&&safeUrl(tdt)?`<img src="${esc(tdt)}" alt="" onerror="this.replaceWith(document.createTextNode('TdT'))">`:'TdT'}</a>
+   <a class="rad r1" href="https://www.rac1.cat/directe" target="_blank" rel="noopener noreferrer" title="El Barça juga a RAC1 · en directe" aria-label="El Barça juga a RAC1, en directe">RAC1</a></span>`;
+}
 function tvHtml(e){
   if(e.state==='post'||!S.tv)return'';
   const l=S.tv[tvKey(e.date)];
@@ -1273,7 +1286,7 @@ function newsCard(n){
 function renderNews(){
   const all=S.news;
   const cnt={};all.forEach(n=>cnt[n.srcName]=(cnt[n.srcName]||0)+1);
-  const PRI=['SPORT','Mundo Deportivo','ESPN'];
+  const PRI=['FCBarcelona.cat','SPORT','Mundo Deportivo','Cafè Baviera','ESPN'];
   const chips=[...PRI.filter(k=>cnt[k]),...Object.entries(cnt).filter(([k,c])=>c>=3&&!PRI.includes(k)).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>k)];
   $('#nfilters').innerHTML=[['all','Totes'],...chips.map(k=>[k,k])].map(([k,n])=>`<button class="f ${S.nf===k?'on':''}" data-n="${esc(k)}">${esc(n)}</button>`).join('');
   const l=S.nf==='all'?all:all.filter(n=>n.srcName===S.nf);
