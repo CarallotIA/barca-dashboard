@@ -248,12 +248,12 @@ def official_events(players):
             for j in js:
                 ev.append({"j": j, "kind": kind, "date": d, "motiu": first_sentences(body), "causa": causa, "fins": fins})
         elif "convocat" in ntitle or "convocat" in it["url"] or ntitle.startswith("la llista per"):
-            m = re.search(r"la convocat[oò]ria la formen:?\s*(.+?)\.(?:\s|$)", re.sub(r"\b([A-ZÀ-Ý])\. ", r"\1 ", body))
+            m = re.search(r"(?:la convocat[oò]ria la formen|la llista (?:és|es) la seg[üu]ent|llista de convocats)[:]?\s*(.+?)\.(?:\s|$)", re.sub(r"\b([A-ZÀ-Ý])\. ", r"\1 ", body))
             if m:
                 lst = re.split(r",\s*|\s+i\s+", m.group(1))
                 js = [j for x in lst for j in names_in(x, al)[:1]]
                 if len(js) >= 11 and (not call or d > call["date"]):
-                    call = {"date": d, "url": it["url"], "jerseys": sorted(set(js))}
+                    call = {"date": d, "url": it["url"], "jerseys": sorted(set(js)), "total": len(lst)}
             m = re.search(r"no podr[àa] comptar amb (.+?)\.\s", body)
             if m:
                 for j in names_in(m.group(1), al):
@@ -332,7 +332,7 @@ def update(news):
     retorns = {j: r for j, r in retorns.items() if now - datetime.fromisoformat(r["data"]) < timedelta(days=14) and j not in result}
     RET_FILE.write_text(json.dumps(retorns, ensure_ascii=False, indent=1), encoding="utf-8")
     LAST_RETORNS = retorns
-    LAST_CALL = ({"data": call["date"].isoformat(), "url": call["url"], "jerseys": call["jerseys"]} if call else {})
+    LAST_CALL = ({"data": call["date"].isoformat(), "url": call["url"], "jerseys": call["jerseys"], "total": call.get("total", len(call["jerseys"]))} if call else {})
     for j, m in result.items():
         print(f"  ⚕ {names.get(j, j)}: {m}")
     if call:

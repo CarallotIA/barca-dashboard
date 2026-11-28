@@ -236,6 +236,11 @@ td.pts{font-weight:900}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
 .row>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:14px}.row .tvs{gap:8px}.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}
+.conv{margin-top:14px;text-align:left;font-size:12px}
+.convh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.convh b{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}.convh a,.convh span{color:rgba(255,255,255,.75);font-size:11px;text-decoration:none}
+.cvg{margin-bottom:8px}.cvg small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:4px}.cvg>div{display:flex;flex-wrap:wrap;gap:5px}
+.cv{display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:2px 9px 2px 3px;font-size:11px;font-weight:600;cursor:pointer}.cv:not(:has(img)){padding-left:9px}
+.cv img{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.15)}.cv.on{border-color:var(--or);color:var(--or)}
 .tro-m{display:none}.pm .tro-d .sth{margin-top:18px}
 @media(max-width:640px){.tro-d{display:none}.tro-m{display:block}}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
@@ -780,10 +785,16 @@ function fitOf(p){
   if(rl&&rl.st>0){for(const s in f)f[s]*=.8}
   return f;
 }
+function currentCall(){
+  const lp=played().slice(-1)[0];
+  if(S.fcbCall&&(!lp||new Date(S.fcbCall.data)>lp.date))return{set:new Set(S.fcbCall.jerseys.map(String)),url:S.fcbCall.url,total:S.fcbCall.total||S.fcbCall.jerseys.length,club:true};
+  if(S.call)return{set:S.call,url:'',total:S.call.size,club:false};
+  return null;
+}
 function pickEleven(fm){
   const nx=upcoming()[0];
   /* Convocatòria: la d'ESPN o, si no n'hi ha, la que publica fcbarcelona.cat (només si és posterior al darrer partit jugat) */
-  const lp=played().slice(-1)[0],call=S.call||(S.fcbCall&&(!lp||new Date(S.fcbCall.data)>lp.date)?new Set(S.fcbCall.jerseys.map(String)):null);
+  const cc=currentCall(),call=cc?cc.set:null;
   const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:call&&!call.has(String(p.jersey))?'No convocat':''};
   /* Regla de Flick: qui torna d'una lesió (porters a part) no és titular el primer partit. Es considera tornat fins que juga algun minut després de l'alta. */
   const retornat=p=>{const r=S.ret&&S.ret[String(p.jersey)];if(!r||p.pos==='G')return false;const R=+new Date(r.data);return !(S.rec&&S.rec.ev||[]).some(v=>v.t>R&&(v.m[String(p.jersey)]||0)>0)};
@@ -816,6 +827,16 @@ function pickEleven(fm){
   const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));
   return{team:[...gk,...bySide(D),...bySide(M),...bySide(F)],out,info,nx,ret};
 }
+function callHtml(xi){
+  const cc=currentCall();
+  if(!cc)return'<div class="conv"><div class="convh"><b>Convocatòria</b><span>Encara no s&#39;ha publicat</span></div></div>';
+  const ps=S.roster.filter(p=>cc.set.has(String(p.jersey))),by=g=>ps.filter(p=>p.pos===g).sort((a,b)=>(a.jersey??99)-(b.jersey??99)),on=new Set(xi.map(p=>p.id));
+  const sn=p=>{const w=p.name.split(' ');return w.length>1?w.slice(1).join(' '):p.name},cnt={};ps.forEach(p=>cnt[sn(p)]=(cnt[sn(p)]||0)+1);
+  const lab=p=>cnt[sn(p)]>1?p.name[0]+'. '+sn(p):sn(p);
+  const chip=p=>`<span class="cv${on.has(p.id)?' on':''}" onclick="openPlayer('${p.id}')">${p.photo&&safeUrl(p.photo)?`<img src="${esc(p.photo)}" alt="" loading="lazy" onerror="this.remove()">`:''}${esc(lab(p))}</span>`;
+  return`<div class="conv"><div class="convh"><b>Convocatòria ${cc.club?'oficial':''} · ${cc.total}</b>${cc.url?`<a href="${esc(cc.url)}" target="_blank" rel="noopener noreferrer">fcbarcelona.cat ↗</a>`:''}</div>
+   ${[['G','Porters'],['D','Defenses'],['M','Migcampistes'],['F','Davanters']].map(([g,n])=>by(g).length?`<div class="cvg"><small>${n}</small><div>${by(g).map(chip).join('')}</div></div>`:'').join('')}</div>`;
+}
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
@@ -823,6 +844,7 @@ function renderOnze(){
   if(S.xi){const xi=S.roster.filter(p=>S.xi.set.has(String(p.jersey)));
     if(xi.length===11){prow=null;const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
   const pn=$('#pitchNote');if(pn)pn.innerHTML='';
+  const cb=$('#callBox');if(cb)cb.innerHTML=callHtml(off?team:[]);
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
   let h=PITCHSVG;
@@ -861,7 +883,7 @@ function renderHero(){
      ${live?'':`<div class="cd" id="cd"></div>`}
      <div class="meta2"><div class="ml"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span></div>
       ${nx.venue?`<div class="ml"><span>🏟 ${esc(nx.venue)}${capOf(nx)?` · aforament ${nf(capOf(nx))}`:''}</span></div>`:''}
-      <div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div></div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div></div></div>`;
+      <div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div></div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div><div id="callBox"></div></div></div>`;
     S.cdTarget=live?null:nx.date;tickCd();renderOnze();
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
