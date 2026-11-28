@@ -738,6 +738,22 @@ async function loadRecent(){
   if(fresh){try{const ks=Object.keys(cache).slice(-30),o={};ks.forEach(k=>o[k]=cache[k]);localStorage.setItem('fcbmin',JSON.stringify(o))}catch(_){}}
   if(n)S.rec={m,n};
 }
+/* Posicions de FotMob (principal + altres, amb quantes vegades hi ha jugat) → encaix de cada jugador a cada lloc del 4-3-3 */
+const POSG={GK:'G',LB:'LB',LWB:'LB',RB:'RB',RWB:'RB',CB:'CB',DM:'DM',CM:'CM',AM:'CM',LM:'LW',RM:'RW',LW:'LW',RW:'RW',ST:'ST'};
+const SLOTS433=['G','LB','RB','ST','LW','RW','DM','CB','CB','CM','CM'];   /* ordre d'assignació: primer els llocs més escassos */
+function fotOf(p){
+  const D=typeof ST!=='undefined'&&ST.data;if(!D)return null;
+  if(!D._idx){D._idx={};for(const id in D.players){const q=D.players[id];if(q.pp&&q.pp.length)D._idx[norm(q.n)]=q}}
+  const a=norm(p.name);if(D._idx[a])return D._idx[a];
+  const l=a.split(' ').pop();return Object.entries(D._idx).find(([k])=>k.split(' ').pop()===l&&k[0]===a[0])?.[1]||null;
+}
+function fitOf(p){
+  const d=fotOf(p);
+  if(d){const tot=d.pp.reduce((s,x)=>s+x[1],0)||1,f={};
+    for(const [s,occ,main] of d.pp){const g=POSG[s];if(g)f[g]=Math.max(f[g]||0,main?.5+.5*occ/tot:.5*occ/tot)}return f}
+  const R={LI:'LB',LD:'RB',DC:'CB',PIV:'DM',INT:'CM',EE:'LW',ED:'RW',DC9:'ST'},r=R[rolOf(p)];   /* pla B: rols manuals */
+  return r?{[r]:1}:p.pos==='G'?{G:1}:{};
+}
 function pickEleven(fm){
   const nx=upcoming()[0];
   const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:S.call&&!S.call.has(String(p.jersey))?'No convocat':''};
@@ -745,6 +761,17 @@ function pickEleven(fm){
   const used=new Set(),mn=(a,b)=>minutesEst(b)-minutesEst(a)||(b.st.appearances||0)-(a.st.appearances||0);
   const pickRole=(pos,role)=>{const c=ok.filter(p=>p.pos===pos&&!used.has(p.id)&&rolOf(p)===role).sort(mn)[0];if(c)used.add(c.id);return c};
   const fill=(pos,n,list)=>{const c=ok.filter(p=>p.pos===pos&&!used.has(p.id)).sort(mn);while(list.length<n&&c.length){const p=c.shift();used.add(p.id);list.push(p)}return list};
+  if(fm==='4-3-3'&&S.roster.some(p=>fotOf(p))){   /* assignació per posicions de FotMob + minuts recents */
+    const mx=Math.max(1,...ok.map(minutesEst)),ms=p=>S.rec?Math.min(1,minutesEst(p)/70):minutesEst(p)/mx;
+    const fit=new Map(ok.map(p=>[p.id,fitOf(p)])),sl={};
+    SLOTS433.forEach((s,i)=>{
+      let c=ok.filter(p=>!used.has(p.id)&&(fit.get(p.id)[s]||0)>0).sort((a,b)=>(.55*fit.get(b.id)[s]+.45*ms(b))-(.55*fit.get(a.id)[s]+.45*ms(a)));
+      if(!c.length)c=ok.filter(p=>!used.has(p.id)&&(s==='G')===(p.pos==='G')).sort(mn);
+      const p=c[0];if(p){used.add(p.id);(sl[s]=sl[s]||[]).push(p)}});
+    const bySide2=l=>(l||[]).sort((a,b)=>sideOf(a)-sideOf(b));
+    const rows={G:sl.G||[],D:[...(sl.LB||[]),...bySide2(sl.CB),...(sl.RB||[])],M:[...bySide2(sl.CM).slice(0,1),...(sl.DM||[]),...bySide2(sl.CM).slice(1)],F:[...(sl.LW||[]),...(sl.ST||[]),...(sl.RW||[])]};
+    return{team:[...rows.G,...rows.D,...rows.M,...rows.F],rows,out,info,nx};
+  }
   const f=FORM[fm];
   const gk=fill('G',1,[]);
   let D=[];
@@ -761,11 +788,11 @@ function pickEleven(fm){
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
-  let {team}=pickEleven('4-3-3'),off=false;
+  let {team,rows:prow}=pickEleven('4-3-3'),off=false;
   if(S.xi){const xi=S.roster.filter(p=>S.xi.set.has(String(p.jersey)));
-    if(xi.length===11){const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
+    if(xi.length===11){prow=null;const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
-  const rows={G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
+  const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
   let h='';
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
@@ -998,7 +1025,7 @@ async function _ensStats(){
   if(!j){try{const c=JSON.parse(localStorage.getItem('fcbstats'));if(c&&c.v===2)j=c}catch(_){}}
   ST.loading=false;
   if(!j){$('#stBody').innerHTML='<div class="empty">Estadístiques no disponibles ara mateix. Torna-ho a provar d\'aquí una estona.</div>';return}
-  ST.data=j;ST.season=j.seasons[0];renderStatsPage();if(S.roster.length)renderStats();
+  ST.data=j;ST.season=j.seasons[0];renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze()}
 }
 const sLab=s=>s==='all'?'Totes les temporades':s;
 const cName=c=>(ST.data.comps.find(x=>x.code===c)||{}).name||c;

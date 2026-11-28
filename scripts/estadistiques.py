@@ -165,6 +165,8 @@ def players_block(old_pl, blocks, seasons, squad):
             return pid, (o if o["s"] else None)
         o["n"] = pd.get("name") or o["n"]
         o.update(parse_meta(pd))
+        o["pp"] = [[x["strPosShort"]["label"], x.get("occurences", 0), bool(x.get("isMainPosition"))]
+                   for x in (pd.get("positionDescription") or {}).get("positions") or []]   # posició principal i altres posicions
         o["pos"] = squad.get(pid) or pos_group(pd.get("positionDescription")) or o["pos"]
         tmap = {}
         for ss in pd.get("statSeasons") or []:
@@ -262,7 +264,7 @@ def main():
             if blk:
                 data.setdefault(season, {})[code] = blk
     # només cal refer jugadors si hi ha dades noves (temporada en curs vella) o falta alguna cosa
-    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p or any("min" not in e for cs in p["s"].values() for e in cs.values()) for p in old["players"].values())   # format antic: refer
+    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p or "pp" not in p or any("min" not in e for cs in p["s"].values() for e in cs.values()) for p in old["players"].values())   # format antic: refer
     players = old.get("players", {})
     if refresh:
         print("  · jugadors (playerStats)…", end=" ", flush=True)
