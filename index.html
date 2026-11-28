@@ -145,7 +145,8 @@ main{padding:26px 0 60px}
 .comp.liga{color:#ffd1e0;border-color:rgba(212,18,95,.55);background:rgba(165,0,68,.25)}
 .comp.ucl{color:#cfe3ff;border-color:rgba(26,111,209,.7);background:rgba(0,77,152,.35)}
 .comp.alt{color:#ffe9a3;border-color:rgba(237,187,0,.4);background:rgba(237,187,0,.1)}
-@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr auto;grid-template-areas:"d t" "m m";gap:6px 8px}.row .d{grid-area:d}.row .m{grid-area:m;grid-template-columns:1fr 52px 1fr}.row>div:last-child{grid-area:t;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:nowrap}.row .tvs{flex-wrap:nowrap}}
+.row .sp{display:inline-block;width:26px}
+@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr auto;grid-template-areas:"d t" "m m";gap:6px 8px}.row .d{grid-area:d}.row .m{grid-area:m;grid-template-columns:1fr 52px 1fr}.row>div:last-child{grid-area:t;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:nowrap}.row .tvs{flex-wrap:nowrap}.row .sp{display:none}}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .f{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;color:var(--mut)}
 .f:hover{color:var(--txt)}
@@ -939,7 +940,7 @@ function tvHtml(e){
 function matchRow(e,cmp){
   const l=e.home?['FC Barcelona',e.opp.name]:[e.opp.name,'FC Barcelona'],li=e.home?[TEAM,e.opp.id]:[e.opp.id,TEAM];
   const mid=e.state==='post'?`${e.home?e.gf:e.ga} - ${e.home?e.ga:e.gf}`:e.state==='in'?`${e.home?e.gf:e.ga}-${e.home?e.ga:e.gf}`:fmtTime(e.date);
-  const tag=`${tvHtml(e)}${compBadge(e.comp)}${e.res?`<span class="pill sm ${e.res}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`:e.state==='in'?'<span class="chip live" style="padding:2px 8px">Live</span>':cmp===true?'':'<span style="width:26px"></span>'}`;
+  const tag=`${tvHtml(e)}${compBadge(e.comp)}${e.res?`<span class="pill sm ${e.res}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`:e.state==='in'?'<span class="chip live" style="padding:2px 8px">Live</span>':cmp===true?'':'<span class="sp"></span>'}`;
   return`<div class="row${cmp===true?' cmp':''}" onclick="openMatch('${e.id}')" role="button" tabindex="0">
     <div class="d"><b>${esc(fmtDay(e.date))}</b></div>
     <div class="m"><div class="t r"><span>${esc(l[0])}</span>${crest(li[0])}</div><div class="s ${e.state==='pre'?'nx':''}">${esc(mid)}</div><div class="t">${crest(li[1])}<span>${esc(l[1])}</span></div></div>
