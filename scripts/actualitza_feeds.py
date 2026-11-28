@@ -32,6 +32,7 @@ NEWS = [
     {"name": "Mundo Deportivo", "url": "https://www.mundodeportivo.com/rss/futbol/fc-barcelona.xml", "max": 20},
     {"name": "La Vanguardia", "url": "https://www.lavanguardia.com/rss/deportes/fc-barcelona.xml", "max": 14, "browser": True},
     {"name": "Ara", "url": "https://www.ara.cat/rss/esports/", "max": 10, "barca": True, "browser": True},
+    {"name": "Esport3", "url": "https://api.3cat.cat/noticies?_format=rss&origen=frontal&frontal=pue3-home-noticia&version=2.0", "max": 12, "barca": True, "browser": True},
 ]
 # filter=True -> només vídeos que parlin del Barça (canals generalistes)
 YT = [
@@ -126,7 +127,7 @@ def rss_img(it):
         e = it.find(tag)
         if e is not None and (e.get("url") or "").startswith("http") and (e.get("type") or "image").startswith("image"):
             return e.get("url")
-    m = re.search(r'<img[^>]+src="(https?://[^"]+)"', html.unescape(txt(it, "description") + (it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "")))
+    m = re.search(r"""<img[^>]+src=["'](https?://[^"']+)["']""", html.unescape(txt(it, "description") + (it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "")))
     return m.group(1) if m else ""
 
 
