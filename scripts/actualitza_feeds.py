@@ -29,10 +29,9 @@ def gn(q, lang="es"):
 
 # name = etiqueta de la font; gn=True -> Google Notícies (la font real és al final del títol)
 NEWS = [
-    {"name": "Mundo Deportivo", "url": "https://www.mundodeportivo.com/rss/futbol/fc-barcelona.xml"},
-    {"name": "SPORT", "url": gn("site:sport.es (Barça OR Flick OR Lamine OR Pedri OR Raphinha OR Gavi) -Euroliga -baloncesto -basket when:7d"), "gn": True, "max": 20},
-    {"name": "Premsa catalana", "url": gn("FC Barcelona Flick OR Lamine OR Pedri when:2d", "ca"), "gn": True},
-    {"name": "Altres mitjans", "url": gn("FC Barcelona (Flick OR Lamine OR Pedri) -site:sport.es -site:mundodeportivo.com when:2d"), "gn": True},
+    {"name": "Mundo Deportivo", "url": "https://www.mundodeportivo.com/rss/futbol/fc-barcelona.xml", "max": 20},
+    {"name": "La Vanguardia", "url": "https://www.lavanguardia.com/rss/deportes/fc-barcelona.xml", "max": 14, "browser": True},
+    {"name": "Ara", "url": "https://www.ara.cat/rss/esports/", "max": 10, "barca": True, "browser": True},
 ]
 # filter=True -> només vídeos que parlin del Barça (canals generalistes)
 YT = [
@@ -122,9 +121,54 @@ def cafe_baviera_news(limit=3):
              "url": p["link"], "date": iso(datetime.fromisoformat(p["date_gmt"]).replace(tzinfo=timezone.utc))} for p in j]
 
 
+def rss_img(it):
+    for tag in ("enclosure", "{http://search.yahoo.com/mrss/}content", "{http://search.yahoo.com/mrss/}thumbnail"):
+        e = it.find(tag)
+        if e is not None and (e.get("url") or "").startswith("http") and (e.get("type") or "image").startswith("image"):
+            return e.get("url")
+    m = re.search(r'<img[^>]+src="(https?://[^"]+)"', html.unescape(txt(it, "description") + (it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "")))
+    return m.group(1) if m else ""
+
+
+def og_image(url):
+    """Caràtula d'un article: la imatge que el mitjà declara (og:image)."""
+    try:
+        head = get_browser(url)[:150000].decode("utf-8", "ignore")
+    except Exception:
+        return ""
+    m = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', head) or re.search(r'<meta[^>]+content="([^"]+)"[^>]+property="og:image"', head)
+    return html.unescape(m.group(1)) if m and m.group(1).startswith("http") else ""
+
+
+def sport_news(limit=12):
+    """SPORT no té RSS que funcioni: es llegeix la seva pàgina del Barça (títol, enllaç i imatge) i la data de cada article."""
+    page = get_browser("https://www.sport.es/es/barca/").decode("utf-8", "ignore")
+    out, seen = [], set()
+    for a in re.findall(r"<article[\s\S]*?</article>", page):
+        mh = re.search(r'href="(/es/noticias/barca/[^"#?]+)"', a)
+        mt = re.search(r"<h[23][^>]*>\s*(?:<a[^>]*>)?\s*([^<]{12,200})", a)
+        mi = re.search(r'(?:src|data-src)="(https?://[^"]+\.(?:jpg|jpeg|webp|png)[^"]*)"', a)
+        if not (mh and mt and mi) or mh.group(1) in seen:
+            continue
+        seen.add(mh.group(1))
+        url = "https://www.sport.es" + mh.group(1)
+        date = None
+        try:
+            head = get_browser(url)[:200000].decode("utf-8", "ignore")
+            md = re.search(r'article:published_time"\s+content="([^"]+)"', head) or re.search(r'"datePublished"\s*:\s*"([^"]+)"', head)
+            if md:
+                date = datetime.fromisoformat(md.group(1).replace("Z", "+00:00"))
+        except Exception:
+            pass
+        out.append({"srcName": "SPORT", "title": plain(mt.group(1)), "desc": "", "img": mi.group(1), "url": url, "date": iso(date or datetime.now(timezone.utc))})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def news():
     out = []
-    for name, fn in (("FCBarcelona.cat", fcb_cat_news), ("Cafè Baviera", cafe_baviera_news)):
+    for name, fn in (("FCBarcelona.cat", fcb_cat_news), ("Cafè Baviera", cafe_baviera_news), ("SPORT", sport_news)):
         try:
             r = fn()
             out += r
@@ -133,7 +177,7 @@ def news():
             print(f"  ✗ {name}: {e}")
     for s in NEWS:
         try:
-            root = ET.fromstring(get(s["url"]))
+            root = ET.fromstring(get_browser(s["url"]) if s.get("browser") else get(s["url"]))
         except Exception as e:
             print(f"  ✗ {s['name']}: {e}")
             continue
@@ -151,8 +195,9 @@ def news():
                     src, title = title[k + 3:].strip() or src, title[:k]
             else:
                 desc = plain(txt(it, "description"))
-                enc = it.find("enclosure")
-                img = enc.get("url", "") if enc is not None else ""
+                img = rss_img(it)
+                if s.get("barca") and not BARCA.search(title + " " + desc):
+                    continue
             if src in EXCLUDE:
                 continue
             if n >= s.get('max', MAX_PER_FEED):
@@ -161,6 +206,12 @@ def news():
                 out.append({"srcName": src, "title": title, "desc": desc, "img": img, "url": link, "date": date})
                 n += 1
         print(f"  ✓ {s['name']}: {n}")
+    for it in out:
+        if not it["img"] and it["srcName"] != "Cafè Baviera":
+            it["img"] = og_image(it["url"])
+    before = len(out)
+    out = [it for it in out if it["img"] or it["srcName"] == "Cafè Baviera"]
+    print(f"  (notícies sense caràtula descartades: {before - len(out)})")
     return out
 
 

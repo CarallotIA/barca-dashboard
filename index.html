@@ -282,6 +282,7 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .nlist a:last-child{border-bottom:0}
 .nlist .im{aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,var(--blau),var(--gran))}
 .nlist .im img{width:100%;height:100%;object-fit:cover}
+.mcov{width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,var(--blau),var(--gran))}.mcov img{width:34%;max-width:70px;height:auto;max-height:78%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}.mcov b{font-size:clamp(18px,3.6vw,28px);font-weight:900;color:#fff;white-space:nowrap}
 .noimg{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:6px;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.9);background:repeating-linear-gradient(90deg,rgba(0,77,152,.9) 0 18px,rgba(165,0,68,.9) 18px 36px)}
 .tv{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 1px;background:none;border:0}
 .tv img{height:14px;width:auto;max-width:44px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
@@ -1362,19 +1363,28 @@ function renderStats(){
 }
 
 /* ======== Notícies ======== */
+/* Caràtula: la imatge de la notícia; les cròniques de Cafè Baviera (sense foto) porten una caràtula amb l'escut i el resultat del partit */
+function matchCover(n){
+  const d=+new Date(n.date),m=S.all.filter(e=>e.state==='post'&&d-e.date<40*3600e3&&d-e.date>-3*3600e3).sort((a,b)=>Math.abs(d-a.date)-Math.abs(d-b.date))[0];
+  if(!m)return'';
+  const l=m.home?[TEAM,m.opp.id]:[m.opp.id,TEAM],s=m.home?`${m.gf} – ${m.ga}`:`${m.ga} – ${m.gf}`;
+  return`<div class="mcov">${crest(l[0])}<b>${esc(s)}</b>${crest(l[1])}</div>`;
+}
+const newsCover=n=>n.img&&safeUrl(n.img)?`<img src="${esc(n.img)}" alt="" loading="lazy" onerror="(this.closest('a')||this).remove()">`:matchCover(n);
+const hasCover=n=>(n.img&&safeUrl(n.img))||(n.srcName==='Cafè Baviera'&&matchCover(n));
 function newsCard(n){
-  return`<a class="nw" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><div class="im">${n.img&&safeUrl(n.img)?`<img src="${esc(n.img)}" alt="" loading="lazy" onerror="this.remove()">`:`<div class="noimg">${esc(n.srcName)}</div>`}</div>
+  return`<a class="nw" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><div class="im">${newsCover(n)}</div>
    <div class="bd"><div class="src"><span>${esc(n.srcName)}</span><em>${esc(isNaN(n.date)?'':ago(n.date))}</em></div><b>${esc(n.title)}</b>${n.desc?`<p>${esc(n.desc)}</p>`:''}</div></a>`;
 }
 function renderNews(){
-  const all=S.news;
+  const all=S.news.filter(hasCover);
   const cnt={};all.forEach(n=>cnt[n.srcName]=(cnt[n.srcName]||0)+1);
-  const PRI=['FCBarcelona.cat','SPORT','Mundo Deportivo','Cafè Baviera','ESPN'];
+  const PRI=['FCBarcelona.cat','SPORT','Mundo Deportivo','La Vanguardia','Ara','Cafè Baviera'];
   const chips=[...PRI.filter(k=>cnt[k]),...Object.entries(cnt).filter(([k,c])=>c>=3&&!PRI.includes(k)).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>k)];
   $('#nfilters').innerHTML=[['all','Totes'],...chips.map(k=>[k,k])].map(([k,n])=>`<button class="f ${S.nf===k?'on':''}" data-n="${esc(k)}">${esc(n)}</button>`).join('');
   const l=S.nf==='all'?all:all.filter(n=>n.srcName===S.nf);
   $('#newsGrid').innerHTML=l.map(newsCard).join('')||'<div class="empty">Notícies no disponibles ara mateix.</div>';
-  $('#newsMini').innerHTML=all.slice(0,5).map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><div class="im">${n.img&&safeUrl(n.img)?`<img src="${esc(n.img)}" alt="" loading="lazy" onerror="this.remove()">`:`<div class="noimg">${esc(n.srcName)}</div>`}</div><div><b>${esc(n.title)}</b><span>${esc(n.srcName)} · ${esc(isNaN(n.date)?'':ago(n.date))}</span></div></a>`).join('')||'<div class="empty">Notícies no disponibles.</div>';
+  $('#newsMini').innerHTML=all.slice(0,5).map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><div class="im">${newsCover(n)}</div><div><b>${esc(n.title)}</b><span>${esc(n.srcName)} · ${esc(isNaN(n.date)?'':ago(n.date))}</span></div></a>`).join('')||'<div class="empty">Notícies no disponibles.</div>';
 }
 
 /* ======== Podcasts ======== */
