@@ -971,7 +971,7 @@ function renderStatsPage(){
   const comps=stCompsOf(ST.season);if(ST.comp!=='all'&&!comps.some(c=>c.code===ST.comp))ST.comp='all';
   $('#stFilters').innerHTML=`<span style="display:flex;gap:8px;flex:1 0 100%"><button class="f ${ST.mode==='team'?'on':''}" data-m="team">Equip</button><button class="f ${ST.mode==='players'?'on':''}" data-m="players">Jugadors</button></span><select class="search" id="stSeason" aria-label="Temporada" style="margin-left:0">${[...D.seasons,'all'].map(s=>`<option value="${s}" ${s===ST.season?'selected':''}>${sLab(s)}</option>`).join('')}</select>
    <button class="f ${ST.comp==='all'?'on':''}" data-c="all">Totes</button>${comps.map(c=>`<button class="f ${ST.comp===c.code?'on':''}" data-c="${c.code}">${esc(c.name)}</button>`).join('')}`;
-  $('#stBody').innerHTML=ST.mode==='team'?stTeamHtml():stPlayersHtml();
+  $('#stBody').innerHTML=ST.mode==='team'?stTeamHtml():stPlayersHtml();drawHeat('hmTeam');
 }
 /* --- Equip --- */
 const TD=[ /* clau, etiqueta, grup, decimals, subtítol: t = total, a = % d'encert */
@@ -988,26 +988,44 @@ function recTiles(r){
   const dg=r.gf-r.gc;
   return`<div class="stt">${[['Partits',r.pj,''],['Victòries',r.v,Math.round(r.v/r.pj*100)+'%'],['Empats',r.e,''],['Derrotes',r.d,''],['Gols a favor',r.gf,nf(r.gf/r.pj,2)+' per partit'],['Gols en contra',r.gc,nf(r.gc/r.pj,2)+' per partit'],['Diferència',(dg>0?'+':'')+dg,'']].map(([k,v,s])=>`<div><small>${k}</small><b>${v}</b><em>${s||'&nbsp;'}</em></div>`).join('')}</div>`;
 }
+const TAVG=new Set(['goals_team_match','ontarget_scoring_att_team','possession_percentage_team','accurate_pass_team','accurate_long_balls_team','accurate_cross_team','goals_conceded_team_match','interception_team','total_tackle_team','effective_clearance_team','poss_won_att_3rd_team','saves_team','fk_foul_lost_team']);
+function aggTeam(pairs){   /* uneix diverses competicions/temporades: mitjanes ponderades per partits i totals sumats (sense posició al rànquing) */
+  const acc={};
+  for(const [s,c] of pairs){const tm=(ST.data.team[s]||{})[c]||{};
+    for(const k in tm){const [v,sv,,,mp]=tm[k],a=acc[k]||(acc[k]={v:0,sv:0,mp:0,svw:0});const w=mp||0;
+      if(TAVG.has(k)){a.v+=v*w;a.mp+=w;a.sv+=(sv||0);a.svw+=(sv||0)*w}else{a.v+=v;a.mp+=w;a.sv+=(sv||0)}}}
+  const o={};
+  for(const k in acc){const a=acc[k],d=TD.find(x=>x[0]===k),sub=d&&d[4];
+    o[k]=TAVG.has(k)?[a.mp?a.v/a.mp:null,sub==='t'?a.sv:sub==='a'&&a.mp?a.svw/a.mp:null,null,null,a.mp]:[a.v,null,null,null,a.mp]}
+  return o;
+}
+function teamTiles(tm,ranked){
+  let h='';
+  for(const g of ['Atac','Joc i passades','Defensa','Disciplina']){
+    const l=TD.filter(x=>x[2]===g&&tm[x[0]]&&tm[x[0]][0]!=null);if(!l.length)continue;
+    h+=`<div class="sth">${g}</div><div class="stt">`+l.map(([k,lab,,d,sub])=>{
+      const [v,sv,rk,n]=tm[k];
+      const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':'';
+      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small><b>${nf(v,d)}</b><em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:''}</div>`}).join('')+'</div>';
+  }
+  return h;
+}
 function stTeamHtml(){
   const D=ST.data,pairs=stPairs();
   if(!pairs.length)return'<div class="empty">Sense dades per a aquesta selecció.</div>';
   let h=`<div class="sth" style="margin-top:4px">Resultats · ${sLab(ST.season)} · ${ST.comp==='all'?'totes les competicions':esc(cName(ST.comp))}</div>`+recTiles(recSum(pairs));
   if(pairs.length===1){
     const [s,c]=pairs[0],tm=(D.team[s]||{})[c]||{};
-    for(const g of ['Atac','Joc i passades','Defensa','Disciplina']){
-      const l=TD.filter(x=>x[2]===g&&tm[x[0]]);if(!l.length)continue;
-      h+=`<div class="sth">${g}</div><div class="stt">`+l.map(([k,lab,,d,sub])=>{
-        const [v,sv,rk,n]=tm[k];
-        const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':'';
-        return`<div title="Posició al rànquing de ${n} equips de la competició"><small>${lab}</small><b>${nf(v,d)}</b><em>${sb||'&nbsp;'}</em><div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div></div>`}).join('')+'</div>';
-    }
+    h+=teamTiles(tm,true);
     h+=`<div class="legend" style="margin-top:12px"><span>La barra i la posició són el lloc que ocupa el Barça entre els equips de la competició per a cada estadística (segons l'ordre del rànquing de FotMob).</span></div>`;
   }else{
+    h+=teamTiles(aggTeam(pairs),false)+`<div class="legend" style="margin-top:12px"><span>Xifres sumades (o mitjanes ponderades pels partits) de les competicions triades. Tria'n una per veure el lloc al rànquing.</span></div>`;
     const key=['goals_team_match','goals_conceded_team_match','possession_percentage_team','expected_goals_team','clean_sheet_team','accurate_pass_team'],lab=['Gols/partit','Gols en contra/partit','Possessió %','xG','Porteries a zero','Passades compl./partit'],dd=[1,1,1,1,0,0];
     h+=`<div class="sth">Comparativa</div><div class="stw"><table><thead><tr><th class="pn">Temporada · competició</th><th>PJ</th><th>V-E-D</th>${lab.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>`+pairs.map(([s,c])=>{
       const tm=(D.team[s]||{})[c]||{},r=((D.rec||{})[s]||{})[c]||{};
       return`<tr data-s="${s}" data-c="${c}" class="stcmp"><td class="pn">${s} · ${esc(cName(c))}</td><td>${r.pj??'–'}</td><td>${r.pj?`${r.v}-${r.e}-${r.d}`:'–'}</td>${key.map((k,i)=>`<td>${tm[k]?nf(tm[k][0],dd[i]):'–'}</td>`).join('')}</tr>`}).join('')+`</tbody></table></div><div class="legend" style="margin-top:10px"><span>Toca una fila per veure'n tot el detall.</span></div>`;
   }
+  h+=heatHtml(Object.values(D.players),pairs,'hmTeam',"Mapa de calor de l'equip");
   return h;
 }
 /* --- Jugadors --- */
@@ -1110,20 +1128,21 @@ function statPlayerHtml(){
 }
 
 /* --- Mapa de calor (tocs de pilota; quadrícula 21×14 de FotMob) --- */
-let _hmG=null;
-function heatBlock(p,pairs){
+const _hmG={};
+function heatBlock(p,pairs){return heatHtml([p],pairs,'hmCv','Mapa de calor')}
+function heatHtml(pl,pairs,id,title){
   const g=new Array(294).fill(0);let n=0;
-  for(const [s,c] of pairs){const e=p.s[s]&&p.s[s][c];if(!e||!e.hm)continue;for(let i=0;i<e.hm.length;i+=2){g[e.hm[i]]+=e.hm[i+1];n+=e.hm[i+1]}}
-  _hmG=n?g:null;if(!n)return'';
+  for(const p of pl)for(const [s,c] of pairs){const e=p.s[s]&&p.s[s][c];if(!e||!e.hm)continue;for(let i=0;i<e.hm.length;i+=2){g[e.hm[i]]+=e.hm[i+1];n+=e.hm[i+1]}}
+  _hmG[id]=n?g:null;if(!n)return'';
   const L='stroke="rgba(255,255,255,.3)" stroke-width=".35" fill="none"';
-  return`<div class="sth">Mapa de calor</div><div class="heat"><canvas id="hmCv" width="105" height="68"></canvas>
+  return`<div class="sth">${title}</div><div class="heat"><canvas id="${id}" width="105" height="68"></canvas>
    <svg viewBox="0 0 105 68" aria-hidden="true"><g ${L}><rect x=".2" y=".2" width="104.6" height="67.6" rx="2"/><line x1="52.5" x2="52.5" y1="0" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect y="13.85" width="16.5" height="40.3"/><rect x="88.5" y="13.85" width="16.5" height="40.3"/><rect y="24.85" width="5.5" height="18.3"/><rect x="99.5" y="24.85" width="5.5" height="18.3"/></g></svg></div>
    <div class="legend"><span>Atac cap a la dreta → · zones on més ha tocat la pilota (${nf(n)} accions)</span></div>`;
 }
-function drawHeat(){
-  const cv=document.getElementById('hmCv');if(!cv||!_hmG)return;
+function drawHeat(id='hmCv'){
+  const cv=document.getElementById(id),_g=_hmG[id];if(!cv||!_g)return;
   const W=105,H=68,d=new Float32Array(W*H),S2=2*3.4*3.4,R=9;
-  _hmG.forEach((v,i)=>{if(!v)return;const cx=(i%21)*5+2.5,cy=Math.floor(i/21)*5+2.5;
+  _g.forEach((v,i)=>{if(!v)return;const cx=(i%21)*5+2.5,cy=Math.floor(i/21)*5+2.5;
     for(let y=Math.max(0,Math.floor(cy-R));y<Math.min(H,cy+R);y++)for(let x=Math.max(0,Math.floor(cx-R));x<Math.min(W,cx+R);x++){const dx=x+.5-cx,dy=y+.5-cy;d[y*W+x]+=v*Math.exp(-(dx*dx+dy*dy)/S2)}});
   const nz=Array.from(d).filter(v=>v>0).sort((a,b)=>a-b),ref=nz[Math.floor(nz.length*.97)]||1;   /* es limita al percentil 97 perquè un punt aïllat no apagui la resta */
   const ramp=[[0,[0,110,70,0]],[.12,[20,150,90,150]],[.35,[110,200,70,215]],[.55,[235,205,50,235]],[.78,[240,140,25,245]],[1,[225,35,45,255]]];
