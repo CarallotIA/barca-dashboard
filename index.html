@@ -278,9 +278,8 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .tv.txt{font-size:10px;font-weight:800;color:#0b1220;letter-spacing:.03em}
 .tv.pend{white-space:nowrap;background:transparent;color:var(--mut);font-weight:600;border-style:dashed;font-size:10px;box-shadow:none;height:auto;padding:3px 8px}
 .rads{display:inline-flex;gap:6px;align-items:center}.radi{font-size:14px;opacity:.85}
-.rad{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.12);color:#fff;font-size:8px;font-weight:800;text-decoration:none;border:1px solid var(--line);opacity:.85;transition:opacity .15s,transform .15s}
+.rad{display:inline-block;width:24px;height:24px;border-radius:6px;overflow:hidden;background:#000;border:1.5px solid #fff;opacity:.9;transition:opacity .15s,transform .15s}
 .rad img{width:100%;height:100%;object-fit:cover;display:block}.rad:hover{opacity:1;transform:translateY(-1px)}
-.rad.r1{width:auto;padding:0 6px;background:#ff6a00;color:#fff;letter-spacing:.04em;font-size:10px}
 .tvs{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .pod{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -586,7 +585,7 @@ async function loadMatches(){
   if(v(4)?.athletes?.length)S.roster=v(4).athletes.map(normPlayer);
   S.ok.m=jobs.some(j=>j.status==='fulfilled');
   S.last.m=Date.now();
-  await Promise.allSettled([loadCall(),loadUcl()]);
+  await Promise.allSettled([loadCall(),loadUcl(),loadRecent()]);
   renderAll();
 }
 const R2J=u=>'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u);
@@ -711,7 +710,34 @@ async function loadCall(){
     const st=(r?.roster||[]).filter(x=>x.starter===true);   /* alineació oficial: quan el club la fa pública, ESPN marca 11 titulars */
     if(st.length===11)S.xi={set:new Set(st.map(x=>String(x.jersey))),formation:r.formation||''}}catch(_){}
 }
-function minutesEst(p){const a=p.st.appearances||0,s=(p.st.subIns||0),st=Math.max(0,a-s);return st*78+s*22}
+/* Minuts per partit: 60 % dels últims 5 partits jugats (reals, d'ESPN) + 40 % de la mitjana de la temporada */
+function minutesEst(p){
+  const a=p.st.appearances||0,s=(p.st.subIns||0),st=Math.max(0,a-s),season=st*78+s*22;
+  if(!S.rec)return season;
+  const tm=Math.max(1,S.all.filter(e=>e.state==='post').length),r=S.rec.m[String(p.jersey)]||[];
+  return .6*(r.reduce((x,y)=>x+y,0)/Math.max(1,S.rec.n))+.4*season/tm;
+}
+const _clk=c=>parseInt(String(c||'').replace(/[^\d]/g,' ').trim().split(/\s+/)[0],10);
+async function loadRecent(){
+  S.rec=null;
+  const last=S.all.filter(e=>e.state==='post'&&e.slug).slice(-5);if(!last.length)return;
+  let cache={};try{cache=JSON.parse(localStorage.getItem('fcbmin')||'{}')}catch(_){}
+  const m={};let n=0,fresh=false;
+  for(const e of last){
+    let mins=cache[e.id];
+    if(!mins){
+      try{const d=await getJson(`${API}/site/v2/sports/soccer/${e.slug}/summary?event=${e.id}`);
+        const r=(d.rosters||[]).find(x=>x.team?.id===TEAM);if(!r?.roster?.length)continue;mins={};
+        r.roster.forEach(x=>{const sub=(x.plays||[]).find(p=>p.substitution),c=sub?_clk(sub.clock?.displayValue):NaN;
+          let v=0;if(x.starter)v=x.subbedOut&&!isNaN(c)?c:90;else if(x.subbedIn&&!isNaN(c))v=Math.max(1,90-c);
+          mins[String(x.jersey)]=v});
+        cache[e.id]=mins;fresh=true}catch(_){continue}
+    }
+    n++;for(const j in mins)(m[j]=m[j]||[]).push(mins[j]);
+  }
+  if(fresh){try{const ks=Object.keys(cache).slice(-30),o={};ks.forEach(k=>o[k]=cache[k]);localStorage.setItem('fcbmin',JSON.stringify(o))}catch(_){}}
+  if(n)S.rec={m,n};
+}
 function pickEleven(fm){
   const nx=upcoming()[0];
   const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:S.call&&!S.call.has(String(p.jersey))?'No convocat':''};
@@ -836,10 +862,9 @@ $('#tfilters').addEventListener('click',e=>{const b=e.target.closest('button');i
 function tvKey(d){return d.toLocaleString('sv-SE',{timeZone:TZ}).slice(0,16)}
 /* Ràdio: enllaços discrets als directes de La TdT (Catalunya Ràdio) i El Barça juga a RAC1; al mòbil s'obren a l'app si la tens instal·lada */
 function radioHtml(){
-  const tdt=((S.pods||[]).find(p=>p.key==='tercer')||{}).img;
   return`<span class="rads" title="Ràdio en directe"><span class="radi" aria-hidden="true">📻</span>
-   <a class="rad" href="https://www.3cat.cat/3cat/directes/catalunya-radio/" target="_blank" rel="noopener noreferrer" title="La TdT · Catalunya Ràdio en directe" aria-label="La TdT, Catalunya Ràdio en directe">${tdt&&safeUrl(tdt)?`<img src="${esc(tdt)}" alt="" onerror="this.replaceWith(document.createTextNode('TdT'))">`:'TdT'}</a>
-   <a class="rad r1" href="https://www.rac1.cat/directe" target="_blank" rel="noopener noreferrer" title="El Barça juga a RAC1 · en directe" aria-label="El Barça juga a RAC1, en directe">RAC1</a></span>`;
+   <a class="rad" href="https://www.3cat.cat/3cat/directes/catalunya-radio/" target="_blank" rel="noopener noreferrer" title="La TdT · Catalunya Ràdio en directe" aria-label="La TdT, Catalunya Ràdio en directe"><img src="logos/catradio.png" alt="Catalunya Ràdio"></a>
+   <a class="rad" href="https://www.rac1.cat/directe" target="_blank" rel="noopener noreferrer" title="El Barça juga a RAC1 · en directe" aria-label="El Barça juga a RAC1, en directe"><img src="logos/rac1.png" alt="RAC1"></a></span>`;
 }
 function tvHtml(e){
   if(e.state==='post'||!S.tv)return'';
