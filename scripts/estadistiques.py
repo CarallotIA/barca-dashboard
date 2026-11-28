@@ -252,7 +252,7 @@ def main():
             if blk:
                 data.setdefault(season, {})[code] = blk
     # només cal refer jugadors si hi ha dades noves (temporada en curs vella) o falta alguna cosa
-    refresh = age_h >= REFRESH_H or force or not old.get("players")
+    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p for p in old["players"].values())   # format antic: refer
     players = old.get("players", {})
     if refresh:
         print("  · jugadors (playerStats)…", end=" ", flush=True)
