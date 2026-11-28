@@ -145,7 +145,7 @@ main{padding:26px 0 60px}
 .comp.liga{color:#ffd1e0;border-color:rgba(212,18,95,.55);background:rgba(165,0,68,.25)}
 .comp.ucl{color:#cfe3ff;border-color:rgba(26,111,209,.7);background:rgba(0,77,152,.35)}
 .comp.alt{color:#ffe9a3;border-color:rgba(237,187,0,.4);background:rgba(237,187,0,.1)}
-@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr;gap:6px}.row:not(.cmp)>div:last-child{justify-content:flex-start;flex-wrap:wrap}.row .m{grid-template-columns:1fr 52px 1fr}}
+@media(max-width:640px){.row,.row.cmp{grid-template-columns:1fr auto;grid-template-areas:"d t" "m m";gap:6px 8px}.row .d{grid-area:d}.row .m{grid-area:m;grid-template-columns:1fr 52px 1fr}.row>div:last-child{grid-area:t;display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:nowrap}.row .tvs{flex-wrap:nowrap}}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
 .f{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:600;color:var(--mut)}
 .f:hover{color:var(--txt)}
@@ -224,9 +224,9 @@ td.pts{font-weight:900}
 .mval{display:flex;gap:26px;margin-bottom:6px}.mval b{display:block;font-size:26px;font-weight:900;color:var(--or)}.mval small{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .tro{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.tro b{display:block}.tro b i{font-style:normal;color:var(--or)}.tro span{color:var(--mut);font-size:12px}.tro em{font-style:normal;color:var(--mut)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.cl{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:7px;padding:2px 7px;height:22px;flex:none}
-.cl img{height:16px;width:auto;max-width:62px;display:block;object-fit:contain}.cl.liga img{height:11px}
-.cl.big{height:32px;border-radius:9px;padding:3px 10px}.cl.big img{height:24px;max-width:86px}.cl.big.liga img{height:15px}
+.cl{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:7px;padding:2px 7px;height:27px;flex:none}
+.cl img{height:21px;width:auto;max-width:64px;display:block;object-fit:contain}.cl.liga img{height:12px}
+.cl.big{height:38px;border-radius:9px;padding:3px 10px}.cl.big img{height:31px;max-width:96px}.cl.big.liga img{height:17px}
 .nxh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .meta2{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px;font-size:13px;color:rgba(255,255,255,.88)}
 .meta2 .ml{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center}
@@ -234,7 +234,7 @@ td.pts{font-weight:900}
 .meta2 .tv img{height:12px;max-width:52px;filter:none}.meta2 .tv.ora img{height:14px}.meta2 .tv.txt{color:#fff;font-size:10px}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
-.row.cmp .cl{height:20px}
+.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}.row.cmp .cl.liga img{height:11px}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
 .spr{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;font-size:13px}
 .spr>span{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.spr .v{font-weight:800;text-align:right}.spr .p{color:var(--mut);text-align:right;min-width:60px}
@@ -649,7 +649,7 @@ function loadFeedsJs(){
 }
 async function loadNews(force){
   const F=await loadFeedsJs();S.feedsMode=!!F;if(F)S.feedsAt=new Date(F.generated);
-  S.ret=F&&F.retorns?F.retorns:{};S.coach=F&&F.coach?F.coach:null;S.pods=F&&F.pods?F.pods:null;if(typeof renderPods==='function')renderPods();S.tv=F&&F.tv?F.tv:null;if(S.all.length){renderMatches();renderHero()}if(typeof renderCoach==='function')renderCoach();if(typeof renderStats==='function')renderStats();S.bx=F&&F.baixes?F.baixes:null;if(typeof renderOnze==='function')renderOnze();
+  S.ret=F&&F.retorns?F.retorns:{};S.fcbCall=F&&F.convocatoria&&F.convocatoria.jerseys?F.convocatoria:null;S.coach=F&&F.coach?F.coach:null;S.pods=F&&F.pods?F.pods:null;if(typeof renderPods==='function')renderPods();S.tv=F&&F.tv?F.tv:null;if(S.all.length){renderMatches();renderHero()}if(typeof renderCoach==='function')renderCoach();if(typeof renderStats==='function')renderStats();S.bx=F&&F.baixes?F.baixes:null;if(typeof renderOnze==='function')renderOnze();
   const [e,...rs]=await Promise.allSettled([getJson(`${API}/site/v2/sports/soccer/esp.1/news?team=${TEAM}`),...(F?[]:NEWS_SRC.map(s=>cached(s.url,force)))]);
   const out=[];
   if(F)F.news.forEach(n=>out.push({...n,date:new Date(n.date)}));
@@ -778,7 +778,9 @@ function fitOf(p){
 }
 function pickEleven(fm){
   const nx=upcoming()[0];
-  const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:S.call&&!S.call.has(String(p.jersey))?'No convocat':''};
+  /* Convocatòria: la d'ESPN o, si no n'hi ha, la que publica fcbarcelona.cat (només si és posterior al darrer partit jugat) */
+  const lp=played().slice(-1)[0],call=S.call||(S.fcbCall&&(!lp||new Date(S.fcbCall.data)>lp.date)?new Set(S.fcbCall.jerseys.map(String)):null);
+  const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:call&&!call.has(String(p.jersey))?'No convocat':''};
   /* Regla de Flick: qui torna d'una lesió (porters a part) no és titular el primer partit. Es considera tornat fins que juga algun minut després de l'alta. */
   const retornat=p=>{const r=S.ret&&S.ret[String(p.jersey)];if(!r||p.pos==='G')return false;const R=+new Date(r.data);return !(S.rec&&S.rec.ev||[]).some(v=>v.t>R&&(v.m[String(p.jersey)]||0)>0)};
   const ret=S.roster.filter(p=>!info(p)&&retornat(p));
@@ -860,7 +862,7 @@ function renderHero(){
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
     const sf=lp.res==='W'?'Victòria':lp.res==='L'?'Derrota':'Empat';
-    $('#last').innerHTML=`<div><h2>Últim resultat</h2><span class="comp ${compKey(lp.comp)}">${esc(lp.comp)}</span> <span class="comp">${esc(fmtDay(lp.date))}</span>
+    $('#last').innerHTML=`<div><h2>Últim resultat</h2>${compBadge(lp.comp)} <span class="comp">${esc(fmtDay(lp.date))}</span>
      <div class="lastscore">${crest(lp.home?TEAM:lp.opp.id)}<div class="sc">${lp.home?lp.gf:lp.ga} – ${lp.home?lp.ga:lp.gf}</div>${crest(lp.home?lp.opp.id:TEAM)}</div>
      <div style="text-align:center;color:var(--mut);font-size:13px">${lp.home?'FC Barcelona':esc(lp.opp.name)} · ${lp.home?esc(lp.opp.name):'FC Barcelona'}</div></div>
      <div class="lvids" id="lastVids"></div>
@@ -1635,7 +1637,7 @@ function vidBlock(m){
 }
 async function openMatch(id){
   const m=S.all.find(e=>e.id===id);if(!m)return;
-  const head=`<div style="text-align:center;padding-top:6px"><span class="comp ${compKey(m.comp)}">${esc(m.comp)}</span> <span class="comp">${esc(fmtDayLong(m.date))} · ${esc(fmtTime(m.date))}</span>
+  const head=`<div style="text-align:center;padding-top:6px"><span style="display:inline-flex;vertical-align:middle">${compBadge(m.comp,true)}</span> <span class="comp" style="vertical-align:middle">${esc(fmtDayLong(m.date))} · ${esc(fmtTime(m.date))}</span>
    <div class="vs" style="margin:16px 0 8px"><div class="tm">${crest(m.home?TEAM:m.opp.id)}${m.home?'FC Barcelona':esc(m.opp.name)}</div>
    <div class="score">${m.state==='pre'?'VS':`${m.home?m.gf:m.ga} – ${m.home?m.ga:m.gf}`}</div>
    <div class="tm">${crest(m.home?m.opp.id:TEAM)}${m.home?esc(m.opp.name):'FC Barcelona'}</div></div>
