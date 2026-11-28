@@ -1,18 +1,4 @@
 {
- "12": {
-  "data": "2026-11-26T12:00:00+00:00",
-  "tipus": "out",
-  "motiu": "Espart: sindesmosi de turmell (fins a mitjan desembre)",
-  "apps": 8,
-  "fins": "2026-12-15T00:00:00+00:00"
- },
- "3": {
-  "data": "2026-11-28T10:47:54+00:00",
-  "tipus": "out",
-  "motiu": "Flick confirma las altas de Lamine, Rodri y Christensen y las bajas de Balde y Bernal",
-  "apps": 3,
-  "fins": null
- },
  "7": {
   "data": "2026-11-26T15:31:07+00:00",
   "tipus": "out",
@@ -20,25 +6,22 @@
   "apps": 12,
   "fins": "2026-12-04T15:31:07+00:00"
  },
- "6": {
-  "data": "2026-11-26T09:54:00+00:00",
+ "12": {
+  "data": "2026-11-23T12:00:00+00:00",
   "tipus": "out",
-  "motiu": "Flick baja a Gavi de las nubes: el jugador defiende su \"mentalidad única\", pero acepta su cambio de rol",
-  "apps": 6,
-  "fins": null
+  "motiu": "No convocat (baixa): no podrà comptar amb Rodri , Espart ni Christensen .",
+  "apps": 8,
+  "fins": null,
+  "causa": "lesio",
+  "src": "fcb"
  },
- "22": {
-  "data": "2026-11-28T13:20:41+00:00",
-  "tipus": "out",
-  "motiu": "Flick no ve el calnedario como excusa y habla de rotaciones",
-  "apps": 11,
-  "fins": null
- },
- "21": {
-  "data": "2026-11-28T14:16:51+00:00",
-  "tipus": "out",
-  "motiu": "Analizamos la rueda de prensa de Flick: Las claves para el partido contra el Depor",
-  "apps": 4,
-  "fins": "2026-12-06T14:16:51+00:00"
+ "3": {
+  "data": "2026-11-26T12:00:00+00:00",
+  "tipus": "doubt",
+  "motiu": "El jugador del primer equip pateix un esquinç lleu al turmell dret. El jugador del primer equip Alejandro Balde pateix un esquinç lleu al turmell dre…",
+  "apps": 3,
+  "fins": null,
+  "causa": "lesio",
+  "src": "fcb"
  }
 }
