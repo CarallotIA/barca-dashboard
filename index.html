@@ -696,11 +696,13 @@ const FORM={'4-3-3':{D:4,M:3,F:3},'4-4-2':{D:4,M:4,F:2},'3-4-3':{D:3,M:4,F:3}};
 const YPOS={G:83,D:63,M:42,F:20};
 /* Convocatòria oficial: ESPN publica la llista del rival i del Barça només quan el club la fa pública (~1 dia abans) */
 async function loadCall(){
-  S.call=null;
+  S.call=null;S.xi=null;
   const nx=upcoming()[0];if(!nx||!nx.slug)return;
   try{const d=await getJson(`${API}/site/v2/sports/soccer/${nx.slug}/summary?event=${nx.id}`);
     const r=(d.rosters||[]).find(x=>x.team?.id===TEAM);
-    if(r?.roster?.length>=11)S.call=new Set(r.roster.map(x=>String(x.jersey)))}catch(_){}
+    if(r?.roster?.length>=11)S.call=new Set(r.roster.map(x=>String(x.jersey)));
+    const st=(r?.roster||[]).filter(x=>x.starter===true);   /* alineació oficial: quan el club la fa pública, ESPN marca 11 titulars */
+    if(st.length===11)S.xi={set:new Set(st.map(x=>String(x.jersey))),formation:r.formation||''}}catch(_){}
 }
 function minutesEst(p){const a=p.st.appearances||0,s=(p.st.subIns||0),st=Math.max(0,a-s);return st*78+s*22}
 function pickEleven(fm){
@@ -726,7 +728,10 @@ function pickEleven(fm){
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
-  const {team}=pickEleven('4-3-3');
+  let {team}=pickEleven('4-3-3'),off=false;
+  if(S.xi){const xi=S.roster.filter(p=>S.xi.set.has(String(p.jersey)));
+    if(xi.length===11){const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
+  const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
   const rows={G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
   let h='';
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
@@ -761,7 +766,7 @@ function renderHero(){
       <div>${live?`<div class="score">${nx.home?nx.gf:nx.ga} – ${nx.home?nx.ga:nx.gf}</div>`:`<div class="mid">VS</div>`}</div>
       <div class="tm">${crest(l[1])}${esc(ln[1])}</div></div>
      ${live?'':`<div class="cd" id="cd"></div>`}
-     <div class="meta"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span>${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}${nx.venue?`<span>🏟 ${esc(nx.venue)}</span>`:''}</div></div><div class="nxr"><div class="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div></div></div>`;
+     <div class="meta"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span>${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}${nx.venue?`<span>🏟 ${esc(nx.venue)}</span>`:''}</div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div></div></div>`;
     S.cdTarget=live?null:nx.date;tickCd();renderOnze();
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
