@@ -262,6 +262,21 @@ def espn_roles():
     return out
 
 
+def venues(team):
+    """Estadi i aforament dels propers partits (FotMob), amb la data UTC del partit com a clau."""
+    out = {}
+    fx = [f for f in team["fixtures"]["allFixtures"]["fixtures"] if not (f.get("status") or {}).get("finished")][:8]
+    for f in fx:
+        try:
+            m = jget(f"https://www.fotmob.com/api/data/matchDetails?matchId={f['id']}")
+            sd = ((m.get("content") or {}).get("matchFacts") or {}).get("infoBox", {}).get("Stadium") or {}
+            if sd.get("capacity"):
+                out[f["status"]["utcTime"][:10]] = {"n": sd.get("name"), "cap": sd["capacity"]}
+        except Exception:
+            continue
+    return out
+
+
 def main():
     old = {}
     if OUT.exists():
@@ -312,11 +327,16 @@ def main():
     except Exception as ex:
         print("  (posicions reals no disponibles:", ex, ")")
         roles = old.get("roles", {})
+    try:
+        ven = venues(team)
+    except Exception as ex:
+        print("  (aforaments no disponibles:", ex, ")")
+        ven = {}
     out = {"v": 2, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if refresh else old.get("generated"), "seasons": seasons,
            "comps": [{"code": c, "name": n} for c, n in COMPS.values()],
            "team": {s: {c: b["team"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
            "ids": {s: {c: b["ids"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
-           "players": players, "rec": espn_records(), "roles": roles}
+           "players": players, "rec": espn_records(), "roles": roles, "venues": ven}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"OK: {OUT.name} {OUT.stat().st_size // 1024} KB")
 

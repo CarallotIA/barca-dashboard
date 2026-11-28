@@ -134,7 +134,7 @@ main{padding:26px 0 60px}
 .row .t.r{justify-content:flex-end;text-align:right}
 .row .t img{width:26px;height:26px;object-fit:contain;flex:none}
 .row:not(.cmp)>div:last-child{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;justify-content:flex-end}
-.row.cmp{grid-template-columns:150px minmax(0,1fr)}
+.row.cmp{grid-template-columns:96px minmax(0,1fr) auto}
 .row.cmp .dx{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:7px}
 .row.cmp .tv{height:18px;padding:0 1px}.row.cmp .tv img{height:14px;max-width:44px}.row.cmp .tv.ora img{height:16px}
 .row.cmp .tvs{gap:5px;justify-content:flex-start}.row.cmp .comp{font-size:9px;padding:2px 7px}
@@ -224,6 +224,13 @@ td.pts{font-weight:900}
 .mval{display:flex;gap:26px;margin-bottom:6px}.mval b{display:block;font-size:26px;font-weight:900;color:var(--or)}.mval small{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .tro{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.tro b{display:block}.tro b i{font-style:normal;color:var(--or)}.tro span{color:var(--mut);font-size:12px}.tro em{font-style:normal;color:var(--mut)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.cl{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:7px;padding:2px 7px;height:22px;flex:none}
+.cl img{height:16px;width:auto;max-width:62px;display:block;object-fit:contain}.cl.liga img{height:11px}
+.cl.big{height:32px;border-radius:9px;padding:3px 10px}.cl.big img{height:24px;max-width:86px}.cl.big.liga img{height:15px}
+.nxh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meta2{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px;font-size:13px;color:rgba(255,255,255,.88)}
+.meta2 .ml{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center}
+.row.cmp .cl{height:20px}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
 .spr{display:grid;grid-template-columns:1fr auto auto;gap:0 14px;font-size:13px}
 .spr>span{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}.spr .v{font-weight:800;text-align:right}.spr .p{color:var(--mut);text-align:right;min-width:60px}
@@ -538,6 +545,8 @@ const fmtDayLong=d=>d.toLocaleDateString('ca-ES',{weekday:'long',day:'numeric',m
 const fmtTime=d=>d.toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit',timeZone:TZ});
 const ago=d=>{const s=(Date.now()-d.getTime())/1000;if(s<90)return 'ara mateix';if(s<3600)return 'fa '+Math.round(s/60)+' min';if(s<86400)return 'fa '+Math.round(s/3600)+' h';return 'fa '+Math.round(s/86400)+' d'};
 const compName=n=>{n=n||'';if(/LALIGA/i.test(n))return 'LaLiga';if(/Champions/i.test(n))return 'Champions';if(/Gamper/i.test(n))return 'Trofeu Gamper';if(/Friendly/i.test(n))return 'Amistós';if(/Copa del Rey/i.test(n))return 'Copa del Rei';if(/Super/i.test(n))return 'Supercopa';return n};
+const COMPLOGO={'LaLiga':'liga','Champions':'ucl','Copa del Rei':'copa','Supercopa':'super'};
+const compBadge=(c,big)=>COMPLOGO[c]?`<span class="cl${big?' big':''} ${COMPLOGO[c]}" title="${esc(c)}"><img src="logos/${COMPLOGO[c]}.png" alt="${esc(c)}"></span>`:`<span class="comp ${compKey(c)}">${esc(c)}</span>`;
 const compKey=n=>n==='LaLiga'?'liga':n==='Champions'?'ucl':'alt';
 
 /* ======== Estat ======== */
@@ -699,6 +708,10 @@ const ROL={3:['LI',-2],2:['LI',-2],23:['LD',2],5:['DC',.5],18:['DC',-.5],15:['DC
   11:['EE',-1],14:['EE',-2],17:['EE',-2],10:['ED',2],19:['ED',2],9:['DC9',0],27:['DC9',0],29:['DC9',0]};
 const rolOf=p=>(ROL[p.jersey]||[p.pos,0])[0],sideOf=p=>(ROL[p.jersey]||[0,0])[1];
 const FORM={'4-3-3':{D:4,M:3,F:3},'4-4-2':{D:4,M:4,F:2},'3-4-3':{D:3,M:4,F:3}};
+const PITCHSVG=`<svg viewBox="0 0 68 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".55" vector-effect="non-scaling-stroke">
+ <line x1="0" x2="68" y1="50" y2="50"/><ellipse cx="34" cy="50" rx="9.15" ry="8.7"/><circle cx="34" cy="50" r=".5" fill="rgba(255,255,255,.6)"/>
+ <path d="M13.85 100V84.3H54.15V100"/><path d="M24.85 100V94.8H43.15V100"/><path d="M26.66 84.3A9.15 8.7 0 0 1 41.34 84.3"/><circle cx="34" cy="89.5" r=".5" fill="rgba(255,255,255,.6)"/>
+ <path d="M13.85 0V15.7H54.15V0"/><path d="M24.85 0V5.2H43.15V0"/><path d="M26.66 15.7A9.15 8.7 0 0 0 41.34 15.7"/><circle cx="34" cy="10.5" r=".5" fill="rgba(255,255,255,.6)"/></g></svg>`;
 const YPOS={G:86,D:66,M:44,F:21};
 /* Convocatòria oficial: ESPN publica la llista del rival i del Barça només quan el club la fa pública (~1 dia abans) */
 async function loadCall(){
@@ -802,7 +815,7 @@ function renderOnze(){
   const pn=$('#pitchNote');if(pn)pn.innerHTML=!off&&retl&&retl.length?`<span>Tornen de lesió i no entren al onze (Flick no els fa titulars el primer partit): <b>${retl.map(p=>esc(p.name)).join(', ')}</b></span>`:'';
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
-  let h='';
+  let h=PITCHSVG;
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
     h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(p.name.split(' ').slice(-1)[0])}</b></div>`}));
@@ -823,6 +836,7 @@ function renderStatus(){
 }
 function renderAll(){renderVideos();renderStatus();renderHero();renderKpis();renderForm();renderTop();renderUp();renderMatches();renderStandings();renderSquad();renderStats();renderNews()}
 
+const capOf=e=>{const v=typeof ST!=='undefined'&&ST.data&&ST.data.venues&&ST.data.venues[e.date.toISOString().slice(0,10)];return v?v.cap:0};
 function renderHero(){
   const live=S.all.find(e=>e.state==='in');
   const nx=live||upcoming()[0];
@@ -830,12 +844,14 @@ function renderHero(){
   if(nx){
     const l=nx.home?[TEAM,nx.opp.id]:[nx.opp.id,TEAM],ln=nx.home?['FC Barcelona',nx.opp.name]:[nx.opp.name,'FC Barcelona'];
     $('#next').innerHTML=`<div class="nx2"><div class="nxl">
-     <span class="chip ${live?'live':''}">${live?`● En directe · ${esc(nx.clock||'')}`:'Proper partit'}</span> <span class="chip">${esc(nx.comp)}</span>
+     <div class="nxh"><span class="chip ${live?'live':''}">${live?`● En directe · ${esc(nx.clock||'')}`:'Proper partit'}</span>${compBadge(nx.comp,true)}</div>
      <div class="vs"><div class="tm">${crest(l[0])}${esc(ln[0])}</div>
       <div>${live?`<div class="score">${nx.home?nx.gf:nx.ga} – ${nx.home?nx.ga:nx.gf}</div>`:`<div class="mid">VS</div>`}</div>
       <div class="tm">${crest(l[1])}${esc(ln[1])}</div></div>
      ${live?'':`<div class="cd" id="cd"></div>`}
-     <div class="meta"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span>${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span>${nx.venue?`<span>🏟 ${esc(nx.venue)}</span>`:''}</div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div></div></div>`;
+     <div class="meta2"><div class="ml"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span></div>
+      ${nx.venue?`<div class="ml"><span>🏟 ${esc(nx.venue)}${capOf(nx)?` · aforament ${nf(capOf(nx))}`:''}</span></div>`:''}
+      <div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div></div></div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div></div></div>`;
     S.cdTarget=live?null:nx.date;tickCd();renderOnze();
   }else{$('#next').innerHTML=`<div class="empty">No hi ha cap partit programat.</div>`;S.cdTarget=null}
   if(lp){
@@ -914,11 +930,11 @@ function tvHtml(e){
 function matchRow(e,cmp){
   const l=e.home?['FC Barcelona',e.opp.name]:[e.opp.name,'FC Barcelona'],li=e.home?[TEAM,e.opp.id]:[e.opp.id,TEAM];
   const mid=e.state==='post'?`${e.home?e.gf:e.ga} - ${e.home?e.ga:e.gf}`:e.state==='in'?`${e.home?e.gf:e.ga}-${e.home?e.ga:e.gf}`:fmtTime(e.date);
-  const tag=`${tvHtml(e)}<span class="comp ${compKey(e.comp)}">${esc(e.comp)}</span>${e.res?`<span class="pill sm ${e.res}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`:e.state==='in'?'<span class="chip live" style="padding:2px 8px">Live</span>':cmp===true?'':'<span style="width:26px"></span>'}`;
+  const tag=`${tvHtml(e)}${compBadge(e.comp)}${e.res?`<span class="pill sm ${e.res}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`:e.state==='in'?'<span class="chip live" style="padding:2px 8px">Live</span>':cmp===true?'':'<span style="width:26px"></span>'}`;
   return`<div class="row${cmp===true?' cmp':''}" onclick="openMatch('${e.id}')" role="button" tabindex="0">
-    <div class="d"><b>${esc(fmtDay(e.date))}</b>${cmp===true?`<div class="dx">${tag}</div>`:''}</div>
+    <div class="d"><b>${esc(fmtDay(e.date))}</b></div>
     <div class="m"><div class="t r"><span>${esc(l[0])}</span>${crest(li[0])}</div><div class="s ${e.state==='pre'?'nx':''}">${esc(mid)}</div><div class="t">${crest(li[1])}<span>${esc(l[1])}</span></div></div>
-    ${cmp===true?'':`<div>${tag}</div>`}</div>`;
+    <div>${tag}</div></div>`;
 }
 function renderUp(){
   const u=upcoming().slice(0,5);
@@ -1034,7 +1050,7 @@ async function _ensStats(){
   if(!j){try{const c=JSON.parse(localStorage.getItem('fcbstats'));if(c&&c.v===2)j=c}catch(_){}}
   ST.loading=false;
   if(!j){$('#stBody').innerHTML='<div class="empty">Estadístiques no disponibles ara mateix. Torna-ho a provar d\'aquí una estona.</div>';return}
-  ST.data=j;ST.season=j.seasons[0];renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze()}
+  ST.data=j;ST.season=j.seasons[0];renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze();if(S.all.length&&typeof renderHero==='function')renderHero()}
 }
 const sLab=s=>s==='all'?'Totes les temporades':s;
 const cName=c=>(ST.data.comps.find(x=>x.code===c)||{}).name||c;
