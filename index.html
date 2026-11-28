@@ -992,21 +992,26 @@ const TAVG=new Set(['goals_team_match','ontarget_scoring_att_team','possession_p
 function aggTeam(pairs){   /* uneix diverses competicions/temporades: mitjanes ponderades per partits i totals sumats (sense posició al rànquing) */
   const acc={};
   for(const [s,c] of pairs){const tm=(ST.data.team[s]||{})[c]||{};
-    for(const k in tm){const [v,sv,,,mp]=tm[k],a=acc[k]||(acc[k]={v:0,sv:0,mp:0,svw:0});const w=mp||0;
+    for(const k in tm){const [v,sv,rk,rn,mp]=tm[k],a=acc[k]||(acc[k]={v:0,sv:0,mp:0,svw:0,r:[]});const w=mp||0;a.r.push({s,c,rk,n:rn});
       if(TAVG.has(k)){a.v+=v*w;a.mp+=w;a.sv+=(sv||0);a.svw+=(sv||0)*w}else{a.v+=v;a.mp+=w;a.sv+=(sv||0)}}}
   const o={};
   for(const k in acc){const a=acc[k],d=TD.find(x=>x[0]===k),sub=d&&d[4];
-    o[k]=TAVG.has(k)?[a.mp?a.v/a.mp:null,sub==='t'?a.sv:sub==='a'&&a.mp?a.svw/a.mp:null,null,null,a.mp]:[a.v,null,null,null,a.mp]}
+    o[k]=TAVG.has(k)?[a.mp?a.v/a.mp:null,sub==='t'?a.sv:sub==='a'&&a.mp?a.svw/a.mp:null,null,null,a.mp,a.r]:[a.v,null,null,null,a.mp,a.r]}
   return o;
+}
+function multiRank(rl){   /* barra i posicions quan hi ha diverses competicions: mitjana de la posició relativa i detall per competició */
+  if(!rl||!rl.length)return'';
+  const avg=rl.reduce((a,x)=>a+(x.n-x.rk+1)/x.n,0)/rl.length,one=new Set(rl.map(x=>x.s)).size===1;
+  return`<div class="rk"><i style="width:${avg*100}%"></i></div><div class="rt">${one?rl.map(x=>`${esc(cName(x.c).replace('Champions','CL').replace('Copa del Rei','Copa'))} ${ord(x.rk)}`).join(' · '):'Posició mitjana: '+nf(rl.reduce((s,x)=>s+x.rk,0)/rl.length,1)}</div>`;
 }
 function teamTiles(tm,ranked){
   let h='';
   for(const g of ['Atac','Joc i passades','Defensa','Disciplina']){
     const l=TD.filter(x=>x[2]===g&&tm[x[0]]&&tm[x[0]][0]!=null);if(!l.length)continue;
     h+=`<div class="sth">${g}</div><div class="stt">`+l.map(([k,lab,,d,sub])=>{
-      const [v,sv,rk,n]=tm[k];
+      const [v,sv,rk,n,,rl]=tm[k];
       const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':'';
-      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small><b>${nf(v,d)}</b><em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:''}</div>`}).join('')+'</div>';
+      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small><b>${nf(v,d)}</b><em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+'</div>';
   }
   return h;
 }
