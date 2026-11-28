@@ -220,7 +220,7 @@ td.pts{font-weight:900}
 .stt .rk{margin-top:7px;height:5px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}.stt .rk i{display:block;height:100%;background:linear-gradient(90deg,var(--blau2),var(--gran2))}
 .stt .rt{font-size:11px;color:var(--or);font-weight:700;margin-top:5px}
 .sth{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:26px 0 12px;display:flex;align-items:center;gap:10px}
-.heat svg{width:100%;display:block;border-radius:10px}
+.heat{position:relative;aspect-ratio:105/68;border-radius:12px;overflow:hidden;background:#1c2536;border:1px solid var(--line)}.heat canvas,.heat svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mval{display:flex;gap:26px;margin-bottom:6px}.mval b{display:block;font-size:26px;font-weight:900;color:var(--or)}.mval small{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .tro{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px}.tro b{display:block}.tro b i{font-style:normal;color:var(--or)}.tro span{color:var(--mut);font-size:12px}.tro em{font-style:normal;color:var(--mut)}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
@@ -1104,17 +1104,27 @@ function statPlayerHtml(){
 }
 
 /* --- Mapa de calor (tocs de pilota; quadrícula 21×14 de FotMob) --- */
+let _hmG=null;
 function heatBlock(p,pairs){
   const g=new Array(294).fill(0);let n=0;
   for(const [s,c] of pairs){const e=p.s[s]&&p.s[s][c];if(!e||!e.hm)continue;for(let i=0;i<e.hm.length;i+=2){g[e.hm[i]]+=e.hm[i+1];n+=e.hm[i+1]}}
-  if(!n)return'';
-  const mx=Math.max(...g);let cells='';
-  g.forEach((v,i)=>{if(v)cells+=`<circle cx="${(i%21)*5+2.5}" cy="${Math.floor(i/21)*5+2.5}" r="5.2" fill="#ff3b5c" fill-opacity="${(0.03+0.97*Math.pow(v/mx,1.4)).toFixed(2)}"/>`});
-  const L='stroke="rgba(255,255,255,.35)" stroke-width=".35" fill="none"';
-  return`<div class="sth">Mapa de calor</div><div class="heat"><svg viewBox="-1 -1 107 70" role="img" aria-label="Mapa de calor del jugador"><defs><filter id="hmb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.8"/></filter><clipPath id="hmc"><rect width="105" height="68"/></clipPath></defs>
-   <rect width="105" height="68" rx="2" fill="#0d6b3a"/><g clip-path="url(#hmc)"><g filter="url(#hmb)">${cells}</g></g>
-   <g ${L}><rect width="105" height="68"/><line x1="52.5" x2="52.5" y1="0" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect y="13.85" width="16.5" height="40.3"/><rect x="88.5" y="13.85" width="16.5" height="40.3"/><rect y="24.85" width="5.5" height="18.3"/><rect x="99.5" y="24.85" width="5.5" height="18.3"/></g></svg>
-   <div class="legend"><span>Atac cap a la dreta → · zones on més ha tocat la pilota (${nf(n)} accions)</span></div></div>`;
+  _hmG=n?g:null;if(!n)return'';
+  const L='stroke="rgba(255,255,255,.3)" stroke-width=".35" fill="none"';
+  return`<div class="sth">Mapa de calor</div><div class="heat"><canvas id="hmCv" width="105" height="68"></canvas>
+   <svg viewBox="0 0 105 68" aria-hidden="true"><g ${L}><rect x=".2" y=".2" width="104.6" height="67.6" rx="2"/><line x1="52.5" x2="52.5" y1="0" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect y="13.85" width="16.5" height="40.3"/><rect x="88.5" y="13.85" width="16.5" height="40.3"/><rect y="24.85" width="5.5" height="18.3"/><rect x="99.5" y="24.85" width="5.5" height="18.3"/></g></svg></div>
+   <div class="legend"><span>Atac cap a la dreta → · zones on més ha tocat la pilota (${nf(n)} accions)</span></div>`;
+}
+function drawHeat(){
+  const cv=document.getElementById('hmCv');if(!cv||!_hmG)return;
+  const W=105,H=68,d=new Float32Array(W*H),S2=2*3.4*3.4,R=9;
+  _hmG.forEach((v,i)=>{if(!v)return;const cx=(i%21)*5+2.5,cy=Math.floor(i/21)*5+2.5;
+    for(let y=Math.max(0,Math.floor(cy-R));y<Math.min(H,cy+R);y++)for(let x=Math.max(0,Math.floor(cx-R));x<Math.min(W,cx+R);x++){const dx=x+.5-cx,dy=y+.5-cy;d[y*W+x]+=v*Math.exp(-(dx*dx+dy*dy)/S2)}});
+  const nz=Array.from(d).filter(v=>v>0).sort((a,b)=>a-b),ref=nz[Math.floor(nz.length*.97)]||1;   /* es limita al percentil 97 perquè un punt aïllat no apagui la resta */
+  const ramp=[[0,[0,110,70,0]],[.12,[20,150,90,150]],[.35,[110,200,70,215]],[.55,[235,205,50,235]],[.78,[240,140,25,245]],[1,[225,35,45,255]]];
+  const col=t=>{for(let k=1;k<ramp.length;k++)if(t<=ramp[k][0]){const [t0,c0]=ramp[k-1],[t1,c1]=ramp[k],u=(t-t0)/(t1-t0);return c0.map((v,j)=>v+(c1[j]-v)*u)}return ramp[ramp.length-1][1]};
+  const ctx=cv.getContext('2d'),im=ctx.createImageData(W,H);
+  for(let i=0;i<W*H;i++){const t=Math.min(1,d[i]/ref),c=col(t);im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=c[3]}
+  ctx.putImageData(im,0,0);
 }
 /* --- Trajectòria, trofeus i valor de transferència (fitxa de Plantilla) --- */
 const eur=v=>v==null?'–':v>=1e6?nf(v/1e6,v>=1e7?0:1)+' M€':nf(v/1e3,0)+' mil €';
@@ -1152,14 +1162,14 @@ function openStatPlayer(pid,season,comp){
   ST.p={id:pid,season:season||ST.season||D.seasons[0],comp:comp||ST.comp||'all'};
   const p=D.players[pid];if(ST.p.season!=='all'&&!p.s[ST.p.season]){ST.p.season=D.seasons.find(s=>p.s[s])||'all'}
   if(ST.p.comp!=='all'&&!(ST.p.season==='all'?Object.values(p.s).some(x=>x[ST.p.comp]):(p.s[ST.p.season]||{})[ST.p.comp]))ST.p.comp='all';
-  openModal(`<div id="spBody">${statPlayerHtml()}</div>`);
+  openModal(`<div id="spBody">${statPlayerHtml()}</div>`);drawHeat();
 }
 async function openStatPlayerByName(name){
   await ensureStats();const D=ST.data;if(!D)return;const a=norm(name),l=a.split(' ').pop();
   const pid=Object.keys(D.players).find(i=>norm(D.players[i].n)===a)||Object.keys(D.players).find(i=>{const b=norm(D.players[i].n);return b.split(' ').pop()===l&&b[0]===a[0]});
   if(pid){closeModal();openStatPlayer(pid,D.seasons[0],'all')}
 }
-const spFix=()=>{const p=ST.data.players[ST.p.id];if(ST.p.comp!=='all'&&!(ST.p.season==='all'?Object.values(p.s).some(x=>x[ST.p.comp]):(p.s[ST.p.season]||{})[ST.p.comp]))ST.p.comp='all';$('#spBody').innerHTML=statPlayerHtml()};
+const spFix=()=>{const p=ST.data.players[ST.p.id];if(ST.p.comp!=='all'&&!(ST.p.season==='all'?Object.values(p.s).some(x=>x[ST.p.comp]):(p.s[ST.p.season]||{})[ST.p.comp]))ST.p.comp='all';$('#spBody').innerHTML=statPlayerHtml();drawHeat()};
 $('#stFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){ST.comp=b.dataset.c}else if(b.dataset.m){ST.mode=b.dataset.m}renderStatsPage()});
 $('#stFilters').addEventListener('change',e=>{if(e.target.id==='stSeason'){ST.season=e.target.value;renderStatsPage()}});
 $('#stBody').addEventListener('click',e=>{
