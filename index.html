@@ -976,9 +976,9 @@ function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
   const hm=heroMatch();
-  if(hm&&hm.mode!=='next'){const L=S.liveSum&&liveLineup(S.liveSum,hm.mode==='fin');
+  if(hm&&hm.mode!=='next'){const L=S.liveSum&&liveLineup(S.liveSum,false);
     if(L){const cb0=$('#callBox');if(cb0)cb0.innerHTML=hm.mode==='live'?callHtml(Object.values(L.rows).flat()):'';
-      const nt0=$('#nxt');if(nt0)nt0.textContent=(hm.mode==='live'?'Onze en joc':'Onze titular')+(L.formation?' · '+L.formation:'');
+      const nt0=$('#nxt');if(nt0)nt0.textContent=(hm.mode==='live'?'Onze en joc':'Onze final')+(L.formation?' · '+L.formation:'');
       const pn0=$('#pitchNote');if(pn0)pn0.innerHTML='';
       const all=Object.values(L.rows).flat(),dup={};all.forEach(p=>{const s=shortName(p.name);dup[s]=(dup[s]||0)+1});
       let h0=PITCHSVG+`<div class="stamp ${hm.mode==='live'?'live':'fin'}" aria-label="${hm.mode==='live'?'En directe':'Finalitzat'}">${hm.mode==='live'?'● EN DIRECTE':'✓ FINALITZAT'}</div>`;
