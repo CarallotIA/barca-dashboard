@@ -7,7 +7,7 @@ Les temporades passades no canvien: es reutilitzen de l'execució anterior. La t
 
 Ús: DATA_DIR=<carpeta> python scripts/estadistiques.py
 """
-import gzip, json, os, re, sys, urllib.request
+import gzip, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,7 +17,10 @@ OUT = DATA / "stats.json"
 UA = {"User-Agent": "Mozilla/5.0", "Accept-Encoding": "gzip"}
 TEAM = 8634
 COMPS = {"87": ("liga", "LaLiga"), "42": ("ucl", "Champions"), "138": ("copa", "Copa del Rei"), "139": ("super", "Supercopa")}
-N_SEASONS = 3          # temporada en curs + 2 anteriors
+N_SEASONS = 11         # totes les temporades que FotMob té (des de 2016/17): la carrera sencera al Barça
+N_RECENT = 3           # de les temporades més antigues només es guarden els jugadors de la plantilla actual
+BUDGET_S = 420         # si el primer cop triga massa, es para i la propera execució (15 min) continua
+T0 = time.time()
 REFRESH_H = 5
 
 PLAYER_STATS = ["mins_played"]   # només per saber qui ha jugat amb el Barça a cada competició-temporada
@@ -150,9 +153,12 @@ def parse_meta(pd):
 def players_block(old_pl, blocks, seasons, squad):
     """Per cada jugador del Barça: estadístiques completes per temporada i competició (playerStats)."""
     ids = {}   # pid -> {season: {code}}
+    recent = set(seasons[:N_RECENT])
     for season, comps in blocks.items():
         for code, blk in comps.items():
             for pid, p in blk["players"].items():
+                if season not in recent and pid not in squad:
+                    continue
                 ids.setdefault(pid, {}).setdefault(season, set()).add(code)
     cur = seasons[0]
     out = {}
@@ -177,6 +183,8 @@ def players_block(old_pl, blocks, seasons, squad):
                 have = o["s"].get(season, {}).get(code)
                 if have and "hm" in have and "min" in have and season != cur and "force" not in sys.argv:
                     continue
+                if time.time() - T0 > BUDGET_S:
+                    continue
                 tid = next(k for k, v in COMPS.items() if v[0] == code)
                 eid = tmap.get((season.replace("/", "/"), tid))
                 if not eid:
@@ -185,7 +193,10 @@ def players_block(old_pl, blocks, seasons, squad):
                     j = jget(f"https://www.fotmob.com/api/data/playerStats?playerId={pid}&seasonId={eid}")
                 except Exception:
                     continue
-                r = parse_player(j)
+                try:
+                    r = parse_player(j) if j else None
+                except Exception:
+                    r = None
                 if r:
                     o["s"].setdefault(season, {})[code] = r
         return pid, (o if o["s"] else None)
@@ -317,6 +328,7 @@ def main():
                 squad[str(m["id"])] = g
     data = {s: {c: {"team": tm, "ids": old.get("ids", {}).get(s, {}).get(c, [])} for c, tm in cs.items()} for s, cs in old.get("team", {}).items()}
     force = "force" in sys.argv
+    added = False
     for season in seasons:
         for x in ts:
             if x["season"] != season:
@@ -326,13 +338,16 @@ def main():
             current = season == seasons[0]
             if have and not (current and age_h >= REFRESH_H) and not force:
                 continue
+            if time.time() - T0 > BUDGET_S:
+                continue
             print(f"  · {COMPS[x['parentLeagueId']][1]} {season}…", end=" ", flush=True)
             blk = season_block(x["parentLeagueId"], x["tournamentId"])
             print("sense dades" if not blk else f"{len(blk['ids'])} jugadors, {len(blk['team'])} estadístiques d'equip")
             if blk:
                 data.setdefault(season, {})[code] = blk
+                added = True
     # només cal refer jugadors si hi ha dades noves (temporada en curs vella) o falta alguna cosa
-    refresh = age_h >= REFRESH_H or force or not old.get("players") or any("car" not in p or "pp" not in p or any("min" not in e for cs in p["s"].values() for e in cs.values()) for p in old["players"].values())   # format antic: refer
+    refresh = age_h >= REFRESH_H or force or added or time.time() - T0 > BUDGET_S or not old.get("players") or any("car" not in p or "pp" not in p or any("min" not in e for cs in p["s"].values() for e in cs.values()) for p in old["players"].values())   # format antic: refer
     players = old.get("players", {})
     if refresh:
         print("  · jugadors (playerStats)…", end=" ", flush=True)
@@ -356,7 +371,7 @@ def main():
     except Exception as ex:
         print("  (onze de FotMob no disponible:", ex, ")")
         xi = {}
-    out = {"v": 2, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if refresh else old.get("generated"), "seasons": seasons,
+    out = {"v": 2, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if refresh else old.get("generated"), "seasons": [s for s in seasons if s in data],
            "comps": [{"code": c, "name": n} for c, n in COMPS.values()],
            "team": {s: {c: b["team"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
            "ids": {s: {c: b["ids"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
