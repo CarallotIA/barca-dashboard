@@ -1339,11 +1339,11 @@ function extraHtml(p){
   }
   return{main:h,tro:tr};
 }
-/* Premis individuals de la gala del Pilota d'Or (France Football): només aquests. Font: Viquipèdia (pàgines dels premis), revisat el 29/11/2026. */
+/* Premis individuals de la gala de la Pilota d'Or (France Football): només aquests. Font: Viquipèdia (pàgines dels premis), revisat el 29/11/2026. */
 const AWARDS={'rodri':[["Pilota d'Or",[2024]]],'lamine yamal':[['Trofeu Kopa',[2024,2025,2026]]],'pedri':[['Trofeu Kopa',[2021]]],'gavi':[['Trofeu Kopa',[2022]]]};
 function awardsHtml(name){
   const a=AWARDS[norm(name)];if(!a)return'';
-  return`<div class="sth">Premis individuals · gala del Pilota d'Or</div>`+a.map(([n,ys])=>`<div class="tro"><b>${n==="Pilota d'Or"?'🏅 ':'⭐ '}${esc(n)}${ys.length>1?` <i>×${ys.length}</i>`:''}</b><span>${esc(ys.join(', '))}</span></div>`).join('');
+  return`<div class="sth">Premis individuals · gala de la Pilota d'Or</div>`+a.map(([n,ys])=>`<div class="tro"><b>${n==="Pilota d'Or"?'🏅 ':'⭐ '}${esc(n)}${ys.length>1?` <i>×${ys.length}</i>`:''}</b><span>${esc(ys.join(', '))}</span></div>`).join('');
 }
 async function fillPlayerExtra(name){
   const box=$('#pmx');if(!box)return;box.innerHTML='<div class="skel" style="height:60px;margin-top:14px"></div>';
