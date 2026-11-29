@@ -259,8 +259,8 @@ td.pts{font-weight:900}
 .cr .jn{width:16px;flex:none;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right;font-size:10px}.cr .nm{font-weight:600;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cr .ics{margin-left:auto;display:inline-flex;gap:4px;flex:none}
 .csub{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:11.5px;line-height:1.4}.cs{white-space:nowrap}.cs em{font-style:normal;color:var(--mut);font-size:10px}.cs .cic{margin-left:3px}
-.tri{display:inline-block;flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;margin:0 3px 1px 0;vertical-align:middle}
-.tri.in{border-bottom:7px solid var(--win)}.tri.out{border-top:7px solid var(--loss)}
+.tri{display:inline-block;flex:none;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;margin:0 3px 0 0;align-self:center}
+.tri.tin{border-bottom:7px solid var(--win)}.tri.tout{border-top:7px solid var(--loss)}
 .cic{display:inline-flex;align-items:baseline;gap:2px;font-size:11px;white-space:nowrap;margin:0}.cic em{font-style:normal;color:var(--mut);font-size:10px}.cic small{font-size:9px;color:var(--mut)}.cic.cis{color:var(--mut)}
 @media(max-width:380px){.crn{grid-template-columns:1fr}}
 .evcs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.evc{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px}.evc b{color:var(--or);margin-left:2px}
@@ -887,7 +887,7 @@ function renderLastRep(lp){
     pl.filter(q=>q.penaltyKick&&!q.scoringPlay).forEach(q=>h+=`<span class="cic" title="Penal fallat ${mn(q)}">❌<em>${mn(q)}</em></span>`);
     pl.filter(q=>q.yellowCard).forEach(q=>h+=`<span class="cic" title="Targeta groga ${mn(q)}">🟨<em>${mn(q)}</em></span>`);
     pl.filter(q=>q.redCard).forEach(q=>h+=`<span class="cic" title="Targeta vermella ${mn(q)}">🟥<em>${mn(q)}</em></span>`);
-    const sb=pl.find(q=>q.substitution);if(sb)h+=`<span class="cic cis" title="${p.subbedIn?'Entra':'Surt'} ${mn(sb)}"><span class="tri ${p.subbedIn?'in':'out'}"></span>${p.subbedIn?`<em>${mn(sb)}</em>`:''}</span>`;
+    const sb=pl.find(q=>q.substitution);if(sb)h+=`<span class="cic cis" title="${p.subbedIn?'Entra':'Surt'} ${mn(sb)}"><span class="tri ${p.subbedIn?'tin':'tout'}"></span>${p.subbedIn?`<em>${mn(sb)}</em>`:''}</span>`;
     return h};
   const team=r=>{
     const all=(r.roster||[]).filter(p=>p.athlete),st=all.filter(p=>p.starter).sort((a,b)=>(+a.formationPlace||99)-(+b.formationPlace||99)),
