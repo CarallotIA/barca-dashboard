@@ -572,7 +572,10 @@ const ago=d=>{const s=(Date.now()-d.getTime())/1000;if(s<90)return 'ara mateix';
 const compName=n=>{n=n||'';if(/LALIGA/i.test(n))return 'LaLiga';if(/Champions/i.test(n))return 'Champions';if(/Gamper/i.test(n))return 'Trofeu Gamper';if(/Friendly/i.test(n))return 'Amistós';if(/Copa del Rey/i.test(n))return 'Copa del Rei';if(/Super/i.test(n))return 'Supercopa';return n};
 const COMPLOGO={'LaLiga':'liga','Champions':'ucl','Copa del Rei':'copa','Supercopa':'super'};
 const compBadge=(c,big)=>COMPLOGO[c]?`<span class="cl${big?' big':''} ${COMPLOGO[c]}" title="${esc(c)}"><img src="logos/${COMPLOGO[c]}.png" alt="${esc(c)}"></span>`:`<span class="comp ${compKey(c)}">${esc(c)}</span>`;
-const shortName=n=>{const w=String(n||'').split(' ');return w.length>1?w.slice(1).join(' '):String(n||'')};
+/* Noms com se'ls coneix (les fonts porten accents o grafies diferents) */
+const NOMS={'joan garcia':'Joan Garcia','eric garcia':'Eric Garcia','lamine yamal':'Lamine Yamal','gerard martin':'Gerard Martín','gabriel jesus':'Gabriel Jesús'};
+const dispName=n=>NOMS[String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()]||n;
+const shortName=n=>{n=dispName(n);const w=String(n||'').split(' ');return w.length>1?w.slice(1).join(' '):String(n||'')};
 const compKey=n=>n==='LaLiga'?'liga':n==='Champions'?'ucl':'alt';
 
 /* ======== Estat ======== */
@@ -596,7 +599,7 @@ function normStand(d){
 }
 function normPlayer(a){
   const st={};(a.statistics?.splits?.categories||[]).forEach(c=>c.stats.forEach(s=>st[s.name]=Number(s.value)));
-  return{id:a.id,name:a.displayName,jersey:a.jersey?+a.jersey:null,pos:a.position?.abbreviation||'',age:a.age,
+  return{id:a.id,name:dispName(a.displayName),jersey:a.jersey?+a.jersey:null,pos:a.position?.abbreviation||'',age:a.age,
     cm:a.height?Math.round(a.height*2.54):null,kg:a.weight?Math.round(a.weight*0.4536):null,dob:a.dateOfBirth?new Date(a.dateOfBirth):null,
     country:PAIS[a.citizenship]||a.citizenship||'',flag:a.flag?.href||'',birth:[a.birthPlace?.city,a.birthPlace?.country].filter(Boolean).join(', '),
     injured:(a.injuries||[]).length>0,st,photo:fcbImg(a.jersey),profile:FCB.players?.[a.jersey]?.url||''};
@@ -918,10 +921,11 @@ function renderOnze(){
   const cb=$('#callBox');if(cb)cb.innerHTML=callHtml(off?team:[]);
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(XI&&XI.formation?' · '+XI.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
+  const dupSn={};team.forEach(p=>{const s=shortName(p.name);dupSn[s]=(dupSn[s]||0)+1});
   let h=PITCHSVG+(off?'<div class="stamp" aria-label="Onze confirmat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>CONFIRMAT</div>':'');
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
-    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(shortName(p.name))}</b></div>`}));
+    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name))}</b></div>`}));
   el.innerHTML=h;
 }
 
@@ -1163,6 +1167,7 @@ async function _ensStats(){
   if(!j){try{const c=JSON.parse(localStorage.getItem('fcbstats'));if(c&&c.v===2)j=c}catch(_){}}
   ST.loading=false;
   if(!j){$('#stBody').innerHTML='<div class="empty">Estadístiques no disponibles ara mateix. Torna-ho a provar d\'aquí una estona.</div>';return}
+  for(const id in j.players)j.players[id].n=dispName(j.players[id].n);
   ST.data=j;ST.season=j.seasons[0];renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze();if(S.all.length&&typeof renderHero==='function')renderHero()}
 }
 const sLab=s=>s==='all'?'Totes les temporades':s;
@@ -1789,7 +1794,7 @@ async function openMatch(id){
     const ico=t=>/Yellow/i.test(t)?'🟨':/Red/i.test(t)?'🟥':/Missed/i.test(t)?'❌':'⚽';
     let h='';
     if(ev.length)h+=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 6px">Fets del partit</div>`+ev.map(k=>{
-      const nm=k.participants?.[0]?.athlete?.displayName||'';const mine=k.team?.id===TEAM;
+      const nm=dispName(k.participants?.[0]?.athlete?.displayName||'');const mine=k.team?.id===TEAM;
       return`<div class="ev"><span class="mn">${esc(k.clock?.displayValue||'')}</span><span>${ico(k.type.text)}</span><span style="${mine?'color:#fff;font-weight:700':''}">${esc(nm)} <span style="color:var(--mut);font-weight:400;font-size:12px">${esc(k.team?.displayName||'')}${/Missed/i.test(k.type.text)?' · penal fallat':''}</span></span></div>`}).join('');
     const tm=d.boxscore?.teams||[];const a=tm.find(t=>t.team.id===TEAM),b=tm.find(t=>t.team.id!==TEAM);
     if(a&&b){
