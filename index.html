@@ -956,10 +956,12 @@ function tvKey(d){return d.toLocaleString('sv-SE',{timeZone:TZ}).slice(0,16)}
 /* Ràdio: enllaços discrets als directes de La TdT (Catalunya Ràdio) i El Barça juga a RAC1; al mòbil s'obren a l'app si la tens instal·lada */
 /* Enllaços de ràdio: a l'ordinador, la web; a Android, l'app de Catalunya Ràdio (si no la tens, s'obre la web); a iOS, l'enllaç https (el sistema l'obre a l'app si la reconeix) */
 const CATRADIO_WEB='https://www.3cat.cat/3cat/directes/catalunya-radio/',RAC1_WEB='https://www.rac1.cat/directe';
-const CATRADIO_PLAY='https://play.google.com/store/apps/details?id=cat.catradio.eng',CATRADIO_IOS='https://apps.apple.com/es/app/catalunya-r%C3%A0dio/id318047072';
+/* Catalunya Ràdio: 3cat.cat no publica enllaços universals (404), així que l'únic camí a l'app és el paquet d'Android. A iOS cal l'esquema propi de l'app: si el coneixem, es posa a CATRADIO_IOS_SCHEME (p. ex. 'xxxx://') */
+const CATRADIO_IOS_SCHEME='';
 function radioLinks(ua){
   const android=/Android/i.test(ua||''),ios=/iPhone|iPad|iPod/i.test(ua||'')||(/Macintosh/i.test(ua||'')&&typeof navigator!=='undefined'&&navigator.maxTouchPoints>1);
-  return{cat:android?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=cat.catradio.eng;S.browser_fallback_url=${encodeURIComponent(CATRADIO_PLAY)};end`:ios?CATRADIO_IOS:CATRADIO_WEB,rac1:RAC1_WEB};
+  const cat=android?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=cat.catradio.eng;S.browser_fallback_url=${encodeURIComponent(CATRADIO_WEB)};end`:ios&&CATRADIO_IOS_SCHEME?CATRADIO_IOS_SCHEME:CATRADIO_WEB;
+  return{cat,rac1:RAC1_WEB};
 }
 function radioHtml(){
   const L=radioLinks(navigator.userAgent),ext=/^https?:/.test(L.cat)?' target="_blank" rel="noopener noreferrer"':'';
