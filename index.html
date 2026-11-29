@@ -241,6 +241,7 @@ td.pts{font-weight:900}
 .cvg{margin-bottom:8px}.cvg small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:4px}.cvg>div{display:flex;flex-wrap:wrap;gap:5px}
 .cv{display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:2px 9px 2px 3px;font-size:11px;font-weight:600;cursor:pointer}.cv:not(:has(img)){padding-left:9px}
 .cv img{width:18px;height:18px;border-radius:50%;object-fit:cover;object-position:top;background:rgba(255,255,255,.15)}.cv.on{border-color:var(--or);color:var(--or)}
+.stamp{position:absolute;left:4%;top:3%;z-index:3;display:flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;border-radius:9px;background:linear-gradient(180deg,#e0262d,#a50f16);border:1.5px solid rgba(255,255,255,.5);box-shadow:0 5px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);color:#fff;font-weight:900;font-size:clamp(12px,3.4vw,16px);letter-spacing:.05em;text-transform:uppercase;transform:rotate(-8deg);text-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none}.stamp svg{width:20px;height:20px;flex:none}
 .tro-m{display:none}.pm .tro-d .sth{margin-top:18px}
 @media(max-width:640px){.tro-d{display:none}.tro-m{display:block}}
 .sth::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--blau2),var(--gran2));flex:none}
@@ -848,7 +849,7 @@ function renderOnze(){
   const cb=$('#callBox');if(cb)cb.innerHTML=callHtml(off?team:[]);
   const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
-  let h=PITCHSVG;
+  let h=PITCHSVG+(off?'<div class="stamp" aria-label="Onze confirmat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>CONFIRMAT</div>':'');
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
     h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayer('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(shortName(p.name))}</b></div>`}));
@@ -948,9 +949,10 @@ function tvKey(d){return d.toLocaleString('sv-SE',{timeZone:TZ}).slice(0,16)}
 /* Ràdio: enllaços discrets als directes de La TdT (Catalunya Ràdio) i El Barça juga a RAC1; al mòbil s'obren a l'app si la tens instal·lada */
 /* Enllaços de ràdio: a l'ordinador, la web; a Android, l'app de Catalunya Ràdio (si no la tens, s'obre la web); a iOS, l'enllaç https (el sistema l'obre a l'app si la reconeix) */
 const CATRADIO_WEB='https://www.3cat.cat/3cat/directes/catalunya-radio/',RAC1_WEB='https://www.rac1.cat/directe';
+const CATRADIO_PLAY='https://play.google.com/store/apps/details?id=cat.catradio.eng',CATRADIO_IOS='https://apps.apple.com/es/app/catalunya-r%C3%A0dio/id318047072';
 function radioLinks(ua){
-  const android=/Android/i.test(ua||'');
-  return{cat:android?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=cat.catradio.eng;S.browser_fallback_url=${encodeURIComponent(CATRADIO_WEB)};end`:CATRADIO_WEB,rac1:RAC1_WEB};
+  const android=/Android/i.test(ua||''),ios=/iPhone|iPad|iPod/i.test(ua||'')||(/Macintosh/i.test(ua||'')&&typeof navigator!=='undefined'&&navigator.maxTouchPoints>1);
+  return{cat:android?`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=cat.catradio.eng;S.browser_fallback_url=${encodeURIComponent(CATRADIO_PLAY)};end`:ios?CATRADIO_IOS:CATRADIO_WEB,rac1:RAC1_WEB};
 }
 function radioHtml(){
   const L=radioLinks(navigator.userAgent),ext=/^https?:/.test(L.cat)?' target="_blank" rel="noopener noreferrer"':'';
@@ -1337,12 +1339,18 @@ function extraHtml(p){
   }
   return{main:h,tro:tr};
 }
+/* Premis individuals de la gala del Pilota d'Or (France Football): només aquests. Font: Viquipèdia (pàgines dels premis), revisat el 29/11/2026. */
+const AWARDS={'rodri':[["Pilota d'Or",[2024]]],'lamine yamal':[['Trofeu Kopa',[2024,2025,2026]]],'pedri':[['Trofeu Kopa',[2021]]],'gavi':[['Trofeu Kopa',[2022]]]};
+function awardsHtml(name){
+  const a=AWARDS[norm(name)];if(!a)return'';
+  return`<div class="sth">Premis individuals · gala del Pilota d'Or</div>`+a.map(([n,ys])=>`<div class="tro"><b>${n==="Pilota d'Or"?'🏅 ':'⭐ '}${esc(n)}${ys.length>1?` <i>×${ys.length}</i>`:''}</b><span>${esc(ys.join(', '))}</span></div>`).join('');
+}
 async function fillPlayerExtra(name){
   const box=$('#pmx');if(!box)return;box.innerHTML='<div class="skel" style="height:60px;margin-top:14px"></div>';
   await ensureStats();const D=ST.data;if(!D){box.innerHTML='';return}
   const a=norm(name),l=a.split(' ').pop(),k=Object.keys(D.players).find(i=>norm(D.players[i].n)===a)||Object.keys(D.players).find(i=>{const b=norm(D.players[i].n);return b.split(' ').pop()===l&&b[0]===a[0]});
   const b=$('#pmx'),tt=$('#pmt');if(!b)return;
-  const x=k?extraHtml(D.players[k]):{main:'',tro:''};
+  const x=k?extraHtml(D.players[k]):{main:'',tro:''};x.tro=awardsHtml(name)+x.tro;
   b.innerHTML=x.main+(x.tro?`<div class="tro-m">${x.tro}</div>`:'');if(tt)tt.innerHTML=x.tro?`<div class="tro-d">${x.tro}</div>`:'';
 }
 function openStatPlayer(pid,season,comp){
