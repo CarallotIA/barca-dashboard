@@ -277,6 +277,23 @@ def venues(team):
     return out
 
 
+def fotmob_xi(team):
+    """Onze titular del proper partit segons FotMob, només si ja és el confirmat (no el «predicted»)."""
+    fx = [f for f in team["fixtures"]["allFixtures"]["fixtures"] if not (f.get("status") or {}).get("finished") and not (f.get("status") or {}).get("cancelled")]
+    if not fx:
+        return {}
+    f = fx[0]
+    lu = ((jget(f"https://www.fotmob.com/api/data/matchDetails?matchId={f['id']}").get("content") or {}).get("lineup")) or {}
+    if not lu or str(lu.get("lineupType", "")).lower() == "predicted":
+        return {}
+    tm = next((x for x in (lu.get("homeTeam") or {}, lu.get("awayTeam") or {}) if x.get("id") == TEAM), None)
+    st = (tm or {}).get("starters") or []
+    if len(st) != 11:
+        return {}
+    return {"date": f["status"]["utcTime"][:10], "formation": tm.get("formation") or "", "type": lu.get("lineupType"),
+            "jerseys": [str(p.get("shirtNumber")) for p in st if p.get("shirtNumber") is not None]}
+
+
 def main():
     old = {}
     if OUT.exists():
@@ -332,11 +349,18 @@ def main():
     except Exception as ex:
         print("  (aforaments no disponibles:", ex, ")")
         ven = {}
+    try:
+        xi = fotmob_xi(team)
+        if xi:
+            print("  ✓ onze confirmat (FotMob):", xi["formation"], xi["jerseys"])
+    except Exception as ex:
+        print("  (onze de FotMob no disponible:", ex, ")")
+        xi = {}
     out = {"v": 2, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if refresh else old.get("generated"), "seasons": seasons,
            "comps": [{"code": c, "name": n} for c, n in COMPS.values()],
            "team": {s: {c: b["team"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
            "ids": {s: {c: b["ids"] for c, b in cs.items()} for s, cs in data.items() if s in seasons},
-           "players": players, "rec": espn_records(), "roles": roles, "venues": ven}
+           "players": players, "rec": espn_records(), "roles": roles, "venues": ven, "xi": xi}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"OK: {OUT.name} {OUT.stat().st_size // 1024} KB")
 

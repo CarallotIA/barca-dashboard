@@ -839,15 +839,22 @@ function callHtml(xi){
   return`<div class="conv"><div class="convh"><b>Convocatòria ${cc.club?'oficial':''} · ${cc.total}</b>${cc.url?`<a href="${esc(cc.url)}" target="_blank" rel="noopener noreferrer">fcbarcelona.cat ↗</a>`:''}</div>
    <div class="cvgs">${[['G','Porters'],['D','Defenses'],['M','Migcampistes'],['F','Davanters']].map(([g,n])=>by(g).length?`<div class="cvg"><small>${n}</small><div>${by(g).map(chip).join('')}</div></div>`:'').join('')}</div></div>`;
 }
+/* Onze confirmat de FotMob (el calcula el workflow cada 15 min): serveix si ESPN encara no l'ha publicat */
+function fmXi(){
+  const x=typeof ST!=='undefined'&&ST.data&&ST.data.xi,nx=upcoming()[0]||S.all.find(e=>e.state==='in');
+  if(!x||!x.jerseys||x.jerseys.length!==11||!nx||nx.date.toISOString().slice(0,10)!==x.date)return null;
+  return{set:new Set(x.jerseys.map(String)),formation:x.formation||''};
+}
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
   let {team,rows:prow,ret:retl}=pickEleven('4-3-3'),off=false;
-  if(S.xi){const xi=S.roster.filter(p=>S.xi.set.has(String(p.jersey)));
+  const XI=S.xi||fmXi();
+  if(XI){const xi=S.roster.filter(p=>XI.set.has(String(p.jersey)));
     if(xi.length===11){prow=null;const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
   const pn=$('#pitchNote');if(pn)pn.innerHTML='';
   const cb=$('#callBox');if(cb)cb.innerHTML=callHtml(off?team:[]);
-  const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(S.xi.formation?' · '+S.xi.formation:''):'Onze suggerit';
+  const nt=$('#nxt');if(nt)nt.textContent=off?'Onze titular oficial'+(XI&&XI.formation?' · '+XI.formation:''):'Onze suggerit';
   const rows=prow||{G:team.filter(p=>p.pos==='G'),D:team.filter(p=>p.pos==='D'),M:team.filter(p=>p.pos==='M'),F:team.filter(p=>p.pos==='F')};
   let h=PITCHSVG+(off?'<div class="stamp" aria-label="Onze confirmat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>CONFIRMAT</div>':'');
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
