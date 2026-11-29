@@ -244,7 +244,7 @@ td.pts{font-weight:900}
 .stamp{position:absolute;left:4%;top:3%;z-index:3;display:flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;border-radius:9px;background:linear-gradient(180deg,#e0262d,#a50f16);border:1.5px solid rgba(255,255,255,.5);box-shadow:0 5px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);color:#fff;font-weight:900;font-size:clamp(12px,3.4vw,16px);letter-spacing:.05em;text-transform:uppercase;transform:rotate(-8deg);text-shadow:0 1px 2px rgba(0,0,0,.4);pointer-events:none}.stamp svg{width:20px;height:20px;flex:none}
 .lev{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin:14px auto 0;max-width:430px;font-size:13px;color:rgba(255,255,255,.92)}
 .lev:empty{display:none}.levl{text-align:right}.levr{text-align:left}.lev b{color:var(--or);font-variant-numeric:tabular-nums}.lev small{color:rgba(255,255,255,.65)}.lev>div>div{padding:2px 0}
-.shotmap{width:100%;border-radius:10px;display:block;margin-top:10px}
+.shotmap{width:100%;max-width:380px;border-radius:10px;display:block;margin:10px auto 0}.nosh{color:var(--mut);font-size:12px;margin:8px 0 4px}
 .crn{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:16px;text-align:left}
 .crn:empty{display:none}
 .crh{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px}.crh img{width:18px;height:18px;object-fit:contain}.crh small{color:var(--mut);margin-left:auto}
@@ -861,7 +861,7 @@ function matchBlock(p,noHead){
   const col={Goal:'#34d399',AttemptSaved:'#4da3ff',Miss:'#9aa7bd',Post:'#f5c84b'},L='stroke="rgba(255,255,255,.4)" stroke-width=".35" fill="none"';
   const map=sh.length?`<svg viewBox="52.5 0 52.5 68" class="shotmap" role="img" aria-label="Xuts del partit"><rect x="52.5" width="52.5" height="68" rx="2" fill="#0d6b3a"/><g ${L}><line x1="52.5" x2="52.5" y1="0" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect x="88.5" y="13.85" width="16.5" height="40.3"/><rect x="99.5" y="24.85" width="5.5" height="18.3"/></g>
    ${sh.map(x=>`<circle cx="${x[1]}" cy="${x[2]}" r="${(1.3+x[3]*7).toFixed(1)}" fill="${col[x[4]]||'#9aa7bd'}" fill-opacity=".85" stroke="#fff" stroke-width=".35"><title>${esc(x[5]+"' · "+(x[4]==='Goal'?'gol':x[4]==='AttemptSaved'?'aturat':x[4]==='Post'?'pal':'fora')+' · xG '+nf(x[3],2))}</title></circle>`).join('')}</svg>
-   <div class="legend"><span><i style="background:#34d399"></i>Gol</span><span><i style="background:#4da3ff"></i>Aturat</span><span><i style="background:#f5c84b"></i>Pal</span><span><i style="background:#9aa7bd"></i>Fora o blocat</span></div>`:'';
+   <div class="legend"><span><i style="background:#34d399"></i>Gol</span><span><i style="background:#4da3ff"></i>Aturat</span><span><i style="background:#f5c84b"></i>Pal</span><span><i style="background:#9aa7bd"></i>Fora o blocat</span></div>`:(pl.gk?'':'<div class="nosh">Sense xuts en aquest partit (de moment).</div>');
   const hh=d.updated?new Date(d.updated).toLocaleTimeString('ca-ES',{hour:'2-digit',minute:'2-digit',timeZone:TZ}):'';
   return`${noHead&&!hh?'':''}<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-weight:700;margin:6px 0 8px">${noHead?'Estadístiques del partit':'Aquest partit'}${hh?` <span style="color:var(--mut);letter-spacing:.04em;text-transform:none;font-weight:500">· actualitzat a les ${hh}</span>`:''}</div>
    <div class="sgrid">${cells.map(([k,v])=>`<div><b>${esc(v)}</b><small>${esc(k)}</small></div>`).join('')}</div>${map}<div style="height:12px"></div>`;
