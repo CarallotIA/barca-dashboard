@@ -968,8 +968,14 @@ function liveLineup(d,inicial){
   const rows={G:[],D:[],M:[],F:[]};
   r.roster.filter(x=>x.starter).forEach(s=>{const c=cur(s);if(!c||red(c))return;const a=(s.position&&s.position.abbreviation)||'';
     const p=S.roster.find(x=>String(x.jersey)===String(c.jersey))||{id:'',name:c.athlete&&c.athlete.displayName||'',jersey:c.jersey,pos:rowOf(a)};
-    rows[rowOf(a)].push({p,w:side(a),fp:+s.formationPlace||99,sub:c!==s})});
-  for(const k in rows)rows[k]=rows[k].sort((a,b)=>a.w-b.w||a.fp-b.fp);
+    let row=rowOf(a),w=side(a),fp=+s.formationPlace||99,dm=/^DM/.test(a);
+    if(c!==s&&p.id){   /* suplent: va a la SEVA posició (FotMob + titularitats), no a la del titular que substitueix */
+      const ft=fitOf(p),best=Object.entries(ft).sort((x,y)=>y[1]-x[1])[0];
+      if(best&&best[1]>0){const sl=best[0];row=sl==='G'?'G':/^(LB|RB|CB)$/.test(sl)?'D':/^(DM|CM)$/.test(sl)?'M':'F';
+        w=/^(LB|LW)$/.test(sl)?-1:/^(RB|RW)$/.test(sl)?1:(sideOf(p)||0);fp=50;dm=sl==='DM'}}
+    rows[row].push({p,w,fp,sub:c!==s,dm:dm})});
+  for(const k in rows){rows[k]=rows[k].sort((a,b)=>a.w-b.w||a.fp-b.fp);
+    if(k==='M'){const d=rows.M.filter(x=>x.dm),o=rows.M.filter(x=>!x.dm),h=Math.ceil(o.length/2);rows.M=[...o.slice(0,h),...d,...o.slice(h)]}}   /* migcampista defensiu al centre */
   return{rows:Object.fromEntries(Object.entries(rows).map(([k,l])=>[k,l.map(x=>x.p)])),formation:r.formation||'',subs:new Set(Object.values(rows).flat().filter(x=>x.sub).map(x=>String(x.p.jersey)))};
 }
 function renderOnze(){
