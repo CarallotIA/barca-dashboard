@@ -30,6 +30,11 @@ jobs:
         env:
           DATA_DIR: ${{ github.workspace }}/data
         run: python scripts/estadistiques.py
+      - name: Estadístiques del partit en curs (FotMob)
+        continue-on-error: true
+        env:
+          DATA_DIR: ${{ github.workspace }}/data
+        run: python scripts/directe.py
       - name: Desa a la branca data
         working-directory: data
         run: |
@@ -37,5 +42,7 @@ jobs:
           git config user.email "dades-bot@users.noreply.github.com"
           # evita que Vercel desplegui una «preview» a cada actualització de dades
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
-          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json vercel.json
+          [ -f directe.json ] || echo '{}' > directe.json
+          [ -f retorns.json ] || echo '{}' > retorns.json
+          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json directe.json vercel.json
           if git diff --cached --quiet; then echo "Sense canvis"; else git commit -m "chore(data): refresh $(date -u +%FT%TZ)" && git push; fi
