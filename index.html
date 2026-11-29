@@ -410,7 +410,7 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .pp .cut img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
 .pp .cut.nocut{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='36' r='17' fill='white' fill-opacity='.6'/><path d='M14 100c0-24 15-38 36-38s36 14 36 38z' fill='white' fill-opacity='.6'/></svg>") center bottom/80% no-repeat}
 .pp .pn{position:absolute;left:0;top:0;font-size:12px;font-weight:800;background:var(--gran);border-radius:999px;padding:1px 6px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.pp b{display:block;margin-top:4px;font-size:12px;text-shadow:0 1px 4px #000;line-height:1.15;white-space:nowrap;width:max-content;position:relative;left:50%;transform:translateX(-50%)}
+.pp b{display:block;margin-top:4px;font-size:10px;text-shadow:0 1px 4px #000;line-height:1.15;white-space:nowrap;width:max-content;position:relative;left:50%;transform:translateX(-50%)}
 .pp small{font-size:10px;color:#e8f0ff;text-shadow:0 1px 3px #000}
 .out{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
 .out:last-child{border-bottom:0}.out span{color:var(--mut);text-align:right}
@@ -963,7 +963,7 @@ function renderOnze(){
   let h=PITCHSVG+(off?'<div class="stamp" aria-label="Onze confirmat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M7 12.5l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>CONFIRMAT</div>':'');
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
-    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayerSmart('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b${(()=>{const l=dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name);return l.length>=11?' style="font-size:10px"':''})()}>${esc(dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name))}</b></div>`}));
+    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayerSmart('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name))}</b></div>`}));
   el.innerHTML=h;
 }
 
