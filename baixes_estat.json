@@ -24,12 +24,12 @@
   "causa": "lesio",
   "src": "fcb"
  },
- "3": {
-  "data": "2026-11-28T12:00:00+00:00",
+ "21": {
+  "data": "2026-12-01T12:01:29.021996+00:00",
   "tipus": "out",
-  "motiu": "Baixa per al proper partit (roda de premsa de Flick)",
-  "apps": 3,
-  "fins": "2026-12-02T12:00:00+00:00",
+  "motiu": "El migcampista té una lesió al bessó intern de la cama esquerra. El jugador del primer equip Frenkie de Jong té una lesió al bessó intern de la cama …",
+  "apps": 5,
+  "fins": null,
   "causa": "lesio",
   "src": "fcb"
  }
