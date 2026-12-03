@@ -1,0 +1,68 @@
+{
+  "name": "Barça dashboard - avís quan FotMob torni",
+  "nodes": [
+    {
+      "parameters": { "rule": { "interval": [ { "field": "cronExpression", "expression": "0 9,19 * * *" } ] } },
+      "name": "9:00 i 19:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-880, 80]
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/stats.json",
+        "options": { "response": { "response": { "responseFormat": "text" } } }
+      },
+      "name": "Llegeix stats.json",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-656, 80]
+    },
+    {
+      "parameters": {
+        "jsCode": "// stats.json només es refà quan FotMob respon: si «generated» és posterior al valor congelat, FotMob ha tornat.\nconst txt = $input.first().json.data || '';\nconst m = txt.match(/\"generated\"\\s*:\\s*\"([^\"]+)\"/);\nconst gen = m ? m[1] : null;\nconst BLOQUEIG = '2026-12-01T04:09:41Z';\nconst st = $getWorkflowStaticData('global');\nconst tornat = !!gen && new Date(gen) > new Date(BLOQUEIG);\nconst nou = tornat && st.avisat !== gen;\nif (nou) st.avisat = gen;\nreturn [{ json: { gen, tornat, nou } }];"
+      },
+      "name": "Ha tornat FotMob?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-448, 80]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "combinator": "and",
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.nou }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Només la primera vegada",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-224, 80]
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "laia",
+        "remoteJid": "=34XXXXXXXXX",
+        "messageText": "=⚽ Dashboard del Barça: FotMob torna a respondre. Mapes de calor i estadístiques es tornen a actualitzar sols.",
+        "options_message": { "linkPreview": false }
+      },
+      "name": "Mensaje",
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [-416, 352],
+      "retryOnFail": true
+    }
+  ],
+  "connections": {
+    "9:00 i 19:00": { "main": [ [ { "node": "Llegeix stats.json", "type": "main", "index": 0 } ] ] },
+    "Llegeix stats.json": { "main": [ [ { "node": "Ha tornat FotMob?", "type": "main", "index": 0 } ] ] },
+    "Ha tornat FotMob?": { "main": [ [ { "node": "Només la primera vegada", "type": "main", "index": 0 } ] ] },
+    "Només la primera vegada": { "main": [ [ { "node": "Mensaje", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
