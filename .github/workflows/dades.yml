@@ -40,7 +40,7 @@ jobs:
         env:
           DATA_DIR: ${{ github.workspace }}/data
         run: python scripts/videos_jugadors.py
-      - name: Mercat de fitxatges (premsa + FotMob quan respongui)
+      - name: Mercat de fitxatges (FotMob quan respongui)
         continue-on-error: true
         env:
           DATA_DIR: ${{ github.workspace }}/data
