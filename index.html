@@ -342,6 +342,10 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .mkc h4{margin:0 0 2px;font-size:16px}.mkc .ps{color:var(--mut);font-size:12px;margin-bottom:8px}
 .mkr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
 .mkr small{color:var(--mut);white-space:nowrap}.mkr .pb{color:var(--or);font-weight:700;font-size:11px;margin-left:6px}
+.mksec{font-size:18px;font-weight:800;margin:26px 0 4px}
+.mkn{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.mkn a{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:inherit;text-decoration:none;transition:.18s}
+.mkn a:hover{border-color:rgba(237,187,0,.55);transform:translateY(-2px)}.mkn a b{font-size:14px;line-height:1.35}.mkn a small{color:var(--mut);font-size:12px}
 .pod{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
 .pod .ph2{display:flex;gap:12px;align-items:center}
 .pod .ph2 img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--blau),var(--gran));flex:none}
@@ -1000,14 +1004,21 @@ const ONZES={};
 const POSCA={P:'Porter',DFC:'Defensa central',LI:'Lateral esquerre',LD:'Lateral dret',MCD:'Pivot',MC:'Migcampista',MCO:'Mig ofensiu',EI:'Extrem esquerre',ED:'Extrem dret',DC:'Davanter'};
 async function renderMercat(){
   const box=$('#mkBody');if(!box)return;
-  let J;try{const r=await fetch('rumors.json?t='+Math.floor(Date.now()/60e3));if(!r.ok)throw 0;J=await r.json()}catch(_){box.innerHTML='<div class="empty">No s\'han pogut carregar els rumors ara mateix.</div>';return}
+  const jf=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(_){return null}};
+  const [A,R]=await Promise.all([jf('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/mercat.json?t='+Math.floor(Date.now()/9e5)),jf('rumors.json?t='+Math.floor(Date.now()/60e3))]);
+  const fm=A&&A.source==='fotmob'&&A.rumours&&A.rumours.length?A.rumours:null,rows=fm||(R&&R.rumours)||[];
   const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
-  const grp=out=>{const m=new Map();J.rumours.filter(r=>out?r.from==='Barcelona':r.to==='Barcelona').forEach(r=>{const k=r.p;if(!m.has(k))m.set(k,{p:r.p,pos:r.pos,l:[]});m.get(k).l.push(r)});return [...m.values()].sort((a,b)=>b.l[0].date.localeCompare(a.l[0].date))};
-  const card=(g,out)=>`<div class="mkc"><h4>${esc(g.p)}</h4><div class="ps">${esc(POSCA[g.pos]||g.pos)}</div>${g.l.map(r=>`<div class="mkr"><span>${out?'→ '+esc(r.to):'← '+esc(r.from)}${r.prob?`<span class="pb">${esc(r.prob)}</span>`:''}<br><small>${esc(r.src)}</small></span><small>${esc(fd(r.date))}</small></div>`).join('')}</div>`;
+  const PB={Low:'Baixa',Medium:'Mitjana',High:'Alta',Probable:'Probable',Inminente:'Imminent'};
+  const grp=out=>{const m=new Map();rows.filter(r=>out?r.from==='Barcelona':r.to==='Barcelona').forEach(r=>{if(!m.has(r.p))m.set(r.p,{p:r.p,pos:r.pos,l:[]});m.get(r.p).l.push(r)});return [...m.values()].sort((a,b)=>b.l[0].date.localeCompare(a.l[0].date))};
+  const card=(g,out)=>`<div class="mkc"><h4>${esc(g.p)}</h4><div class="ps">${esc(POSCA[g.pos]||g.pos)}</div>${g.l.map(r=>`<div class="mkr"><span>${out?'→ '+esc(r.to):'← '+esc(r.from)}${r.loan?'<span class="pb">cessió</span>':r.fee?`<span class="pb">${esc((r.fee/1e6).toLocaleString('ca-ES',{maximumFractionDigits:1}))} M€</span>`:''}${r.prob?`<span class="pb">${esc(PB[r.prob]||r.prob)}</span>`:''}<br><small>${r.url&&safeUrl(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(r.src)} ↗</a>`:esc(r.src)}</small></span><small>${esc(fd(r.date))}</small></div>`).join('')}</div>`;
   const ins=grp(false),outs=grp(true);
-  box.innerHTML=`<div class="mkh in">Possibles arribades · ${ins.length}</div><div class="mkg">${ins.map(g=>card(g,false)).join('')}</div>
-   <div class="mkh out">Possibles sortides · ${outs.length}</div><div class="mkg">${outs.map(g=>card(g,true)).join('')}</div>`;
-  $('#mkSub').textContent="Rumors d'arribades i sortides del Barça segons el Rumour Mill de FotMob · actualitzat el "+new Date(J.generated+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})+". Són rumors de premsa, no fitxatges confirmats.";
+  const N=(A&&A.news)||[],TIT={arribada:'Possibles arribades',plantilla:'Jugadors de la plantilla',sortida:'Possibles sortides',renovacio:'Renovacions'};
+  const newsH=N.length?['arribada','sortida','plantilla','renovacio'].map(t=>{const l=N.filter(n=>n.tipus===t);return l.length?`<div class="mkh ${t==='arribada'?'in':t==='sortida'?'out':''}">${TIT[t]} · ${l.length}</div><div class="mkn">${l.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.title)}</b><small>${esc(n.src)} · ${esc(ago(new Date(n.date)))}${n.jugadors&&n.jugadors.length?' · '+esc(n.jugadors.join(', ')):''}</small></a>`).join('')}</div>`:''}).join(''):'';
+  box.innerHTML=(newsH?`<div class="mksec">Titulars de mercat de la premsa</div>${newsH}`:'')+
+   (rows.length?`<div class="mksec" style="margin-top:34px">Rumour Mill de FotMob${fm?'':' · foto del '+new Date(R.generated+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'long'})}</div>
+   <div class="mkh in">Possibles arribades · ${ins.length}</div><div class="mkg">${ins.map(g=>card(g,false)).join('')}</div>
+   <div class="mkh out">Possibles sortides · ${outs.length}</div><div class="mkg">${outs.map(g=>card(g,true)).join('')}</div>`:'')||'<div class="empty">No s\'han pogut carregar els rumors ara mateix.</div>';
+  $('#mkSub').textContent="Rumors d'arribades i sortides del Barça: titulars de la premsa (s'actualitzen sols cada 15 min)"+(fm?" i dades de FotMob (automàtiques).":(R?" i la darrera foto de FotMob, que s'actualitzarà sola quan FotMob torni a respondre.":"."))+" Són rumors, no fitxatges confirmats.";
 }
 async function loadOnzes(){try{const r=await fetch('onzes.json?t='+Math.floor(Date.now()/60e3));if(r.ok)Object.assign(ONZES,await r.json())}catch(_){}}
 function onzeManual(id,d){
