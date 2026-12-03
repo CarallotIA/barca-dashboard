@@ -34,5 +34,14 @@
   "fins": null,
   "causa": "lesio",
   "src": "fcb"
+ },
+ "10": {
+  "data": "2026-12-03T13:31:05.125109+00:00",
+  "tipus": "out",
+  "motiu": "El davanter de La Masia té una petita lesió al bíceps femoral de la cuixa dreta. El jugador del primer equip Lamine Yamal té una petita lesió al bíce…",
+  "apps": 15,
+  "fins": null,
+  "causa": "lesio",
+  "src": "fcb"
  }
 }
