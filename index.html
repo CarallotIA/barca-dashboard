@@ -1057,8 +1057,8 @@ function renderStatus(){
 function renderAll(){renderVideos();renderStatus();renderHero();renderKpis();renderForm();renderTop();renderUp();renderMatches();renderStandings();renderSquad();renderStats();renderNews()}
 
 const capOf=e=>{const v=typeof ST!=='undefined'&&ST.data&&ST.data.venues&&ST.data.venues[e.date.toISOString().slice(0,10)];return v?v.cap:0};
-const FIN_MS=24*3600e3,MATCH_MS=135*60e3;
-function heroMatch(){   /* en directe → partit; després, 24 h «Finalitzat»; després, el proper */
+const FIN_MS=12*3600e3,MATCH_MS=135*60e3;
+function heroMatch(){   /* en directe → partit; després, 12 h «Finalitzat»; després, el proper */
   const live=S.all.find(e=>e.state==='in');if(live)return{m:live,mode:'live'};
   const lp=played().slice(-1)[0];if(lp&&Date.now()-(+lp.date+MATCH_MS)<FIN_MS)return{m:lp,mode:'fin'};
   const nx=upcoming()[0];return nx?{m:nx,mode:'next'}:null;
