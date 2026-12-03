@@ -1142,8 +1142,9 @@ function radioHtml(){
 }
 function tvHtml(e){
   if(e.state==='post'||!S.tv)return'';
-  const l=S.tv[tvKey(e.date)];
+  let l=S.tv[tvKey(e.date)];
   if(l===undefined)return'';
+  l=[...new Set(l.map(n=>/laliga\s*tv|movistar|^m\+/i.test(n)?'Movistar+':n))];   /* «LaLiga TV M3» és un canal de Movistar+: un sol logo */
   if(!l.length)return'<span class="tvs"><span class="tv pend" title="Encara no s\'ha confirmat l\'operador">Canal per confirmar</span></span>';
   const cls=n=>/dazn/i.test(n)?'dazn':/movistar/i.test(n)?'mov':/orange/i.test(n)?'ora':/youtube/i.test(n)?'yt':'';
   const logo={dazn:'dazn',mov:'movistar',ora:'orange',yt:'youtube'};

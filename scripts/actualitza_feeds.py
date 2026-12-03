@@ -499,7 +499,7 @@ TV_FILE = DATA / "tv.json"
 TV_MAX_AGE = 3 * 3600  # una sola consulta cada 3 h: la web ho permet (robots.txt) i les dades canvien poc
 MESOS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "oct": 10, "nov": 11, "dic": 12}
 CANAL = [  # (text del canal a dondeverlo, plataforma mostrada)
-    ("dazn", "DAZN"), ("m+", "Movistar+"), ("movistar", "Movistar+"), ("orange", "Orange TV"), ("youtube", "YouTube"),
+    ("dazn", "DAZN"), ("m+", "Movistar+"), ("movistar", "Movistar+"), ("laliga tv", "Movistar+"), ("orange", "Orange TV"), ("youtube", "YouTube"),
     ("rtve", "RTVE"), ("tve", "RTVE"), ("tv3", "TV3"), ("3cat", "3Cat"), ("prime", "Prime Video"), ("amazon", "Prime Video"),
 ]
 
