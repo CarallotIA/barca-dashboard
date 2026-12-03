@@ -766,7 +766,7 @@ const PITCHSVG=`<svg viewBox="0 0 68 100" preserveAspectRatio="none" style="posi
  <line x1="0" x2="68" y1="50" y2="50"/><ellipse cx="34" cy="50" rx="9.15" ry="8.7"/><circle cx="34" cy="50" r=".5" fill="rgba(255,255,255,.6)"/>
  <path d="M13.85 100V84.3H54.15V100"/><path d="M24.85 100V94.8H43.15V100"/><path d="M26.66 84.3A9.15 8.7 0 0 1 41.34 84.3"/><circle cx="34" cy="89.5" r=".5" fill="rgba(255,255,255,.6)"/>
  <path d="M13.85 0V15.7H54.15V0"/><path d="M24.85 0V5.2H43.15V0"/><path d="M26.66 15.7A9.15 8.7 0 0 0 41.34 15.7"/><circle cx="34" cy="10.5" r=".5" fill="rgba(255,255,255,.6)"/></g></svg>`;
-const YPOS={G:86,D:66,M:44,F:21};
+const YPOS={G:86,D:66,M:44,F:21},YPOS4={G:87,D:71,M:55,A:37,F:18};
 /* Convocatòria oficial: ESPN publica la llista del rival i del Barça només quan el club la fa pública (~1 dia abans) */
 async function loadCall(){
   S.call=null;S.xi=null;
@@ -935,7 +935,7 @@ function pickEleven(fm){
   const used=new Set(),mn=(a,b)=>minutesEst(b)-minutesEst(a)||(b.st.appearances||0)-(a.st.appearances||0);
   const pickRole=(pos,role)=>{const c=ok.filter(p=>p.pos===pos&&!used.has(p.id)&&rolOf(p)===role).sort(mn)[0];if(c)used.add(c.id);return c};
   const fill=(pos,n,list)=>{const c=ok.filter(p=>p.pos===pos&&!used.has(p.id)).sort(mn);while(list.length<n&&c.length){const p=c.shift();used.add(p.id);list.push(p)}return list};
-  if(fm==='4-3-3'&&S.roster.some(p=>fotOf(p))){   /* assignació per posicions de FotMob + minuts recents */
+  if((fm==='4-3-3'||fm==='4-2-3-1')&&S.roster.some(p=>fotOf(p))){   /* assignació per posicions de FotMob + minuts recents */
     const mx=Math.max(1,...ok.map(minutesEst)),ms=p=>S.rec?Math.min(1,minutesEst(p)/70):minutesEst(p)/mx;
     const fit=new Map(ok.map(p=>[p.id,fitOf(p)])),sl={};
     SLOTS433.forEach((s,i)=>{
@@ -944,9 +944,14 @@ function pickEleven(fm){
       const p=c[0];if(p){used.add(p.id);(sl[s]=sl[s]||[]).push(p)}});
     const bySide2=l=>(l||[]).sort((a,b)=>sideOf(a)-sideOf(b));
     const rows={G:sl.G||[],D:[...(sl.LB||[]),...bySide2(sl.CB),...(sl.RB||[])],M:[...bySide2(sl.CM).slice(0,1),...(sl.DM||[]),...bySide2(sl.CM).slice(1)],F:[...(sl.LW||[]),...(sl.ST||[]),...(sl.RW||[])]};
-    return{team:[...rows.G,...rows.D,...rows.M,...rows.F],rows,out,info,nx,ret};
+    if(fm==='4-2-3-1'&&(sl.CM||[]).length===2&&(sl.DM||[]).length===1&&(sl.LW||[]).length===1&&(sl.RW||[]).length===1&&(sl.ST||[]).length===1){
+      /* 4-2-3-1: doble pivot (el pivot + un interior) i darrere del punta, extrem · mig ofensiu · extrem. El mig ofensiu és l'interior amb més encaix d'extrem. */
+      const wing=p=>(fit.get(p.id).LW||0)+(fit.get(p.id).RW||0),[am,pv2]=[...sl.CM].sort((a,b)=>wing(b)-wing(a));
+      rows.M=bySide2([pv2,sl.DM[0]]);rows.A=[sl.LW[0],am,sl.RW[0]];rows.F=sl.ST;
+    }
+    return{team:[...rows.G,...rows.D,...rows.M,...(rows.A||[]),...rows.F],rows,out,info,nx,ret};
   }
-  const f=FORM[fm];
+  const f=FORM[fm==='4-2-3-1'?'4-3-3':fm];
   const gk=fill('G',1,[]);
   let D=[];
   if(f.D===4){[pickRole('D','LI'),pickRole('D','LD')].forEach(p=>p&&D.push(p))}
@@ -1028,7 +1033,7 @@ function renderOnze(){
       Object.entries(L.rows).forEach(([pos,l])=>l.forEach((p,i)=>{const x=(i+1)*100/(l.length+1),n=dup[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name);
         h0+=`<div class="pp" style="left:${x}%;top:${(L.y||YPOS)[pos]}%"${p.id?` onclick="openPlayerSmart('${p.id}')"`:''}><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()">${L.subs.has(String(p.jersey))?'<span class="entra"></span>':''}</div><b>${esc(n)}</b></div>`}));
       el.innerHTML=h0;return}}
-  let {team,rows:prow,ret:retl}=pickEleven('4-3-3'),off=false;
+  let {team,rows:prow,ret:retl}=pickEleven('4-2-3-1'),off=false;
   const XI=S.xi||fmXi();
   if(XI){const xi=S.roster.filter(p=>XI.set.has(String(p.jersey)));
     if(xi.length===11){prow=null;const bySide=l=>l.sort((a,b)=>sideOf(a)-sideOf(b));team=[...xi.filter(p=>p.pos==='G'),...bySide(xi.filter(p=>p.pos==='D')),...bySide(xi.filter(p=>p.pos==='M')),...bySide(xi.filter(p=>p.pos==='F'))];off=true}}
@@ -1040,7 +1045,7 @@ function renderOnze(){
   let h=PITCHSVG+(off?'<div class="stamp conf" aria-label="Onze confirmat">✓ CONFIRMAT</div>':'');
   Object.entries(rows).forEach(([pos,l])=>l.forEach((p,i)=>{
     const x=(i+1)*100/(l.length+1);
-    h+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%" onclick="openPlayerSmart('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name))}</b></div>`}));
+    h+=`<div class="pp" style="left:${x}%;top:${(rows.A?YPOS4:YPOS)[pos]}%" onclick="openPlayerSmart('${p.id}')"><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()"></div><b>${esc(dupSn[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name))}</b></div>`}));
   el.innerHTML=h;
 }
 
