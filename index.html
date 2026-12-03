@@ -646,7 +646,7 @@ async function loadMatches(){
   if(v(4)?.athletes?.length)S.roster=v(4).athletes.map(normPlayer);
   S.ok.m=jobs.some(j=>j.status==='fulfilled');
   S.last.m=Date.now();
-  await Promise.allSettled([loadCall(),loadUcl(),loadRecent(),loadLiveEv(),loadDirecte(),loadLastRep()]);
+  await Promise.allSettled([loadCall(),loadUcl(),loadRecent(),loadLiveEv(),loadDirecte(),loadLastRep(),loadOnzes()]);
   renderAll();
 }
 const R2J=u=>'https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u);
@@ -963,6 +963,17 @@ function fmXi(){
   if(!x||!x.jerseys||x.jerseys.length!==11||!nx||nx.date.toISOString().slice(0,10)!==x.date)return null;
   return{set:new Set(x.jerseys.map(String)),formation:x.formation||''};
 }
+/* Correccions manuals de l'onze final (onzes.json): ESPN no publica els canvis de posició dins del partit */
+const ONZES={};
+async function loadOnzes(){try{const r=await fetch('onzes.json?t='+Math.floor(Date.now()/60e3));if(r.ok)Object.assign(ONZES,await r.json())}catch(_){}}
+function onzeManual(id,d){
+  const o=ONZES[String(id)];if(!o||!o.rows)return null;
+  const r=(d&&d.rosters||[]).find(x=>String(x.team&&x.team.id)===TEAM),st=new Set(((r&&r.roster)||[]).filter(x=>x.starter).map(x=>String(x.jersey)));
+  const pl=j=>S.roster.find(p=>String(p.jersey)===String(j))||{id:'',name:'#'+j,jersey:j,pos:'M'},ks=['G','D','M','A','F'],rows={};
+  ks.forEach(k=>{if((o.rows[k]||[]).length)rows[k]=o.rows[k].map(pl)});
+  const four=!!rows.A;
+  return{rows,y:four?{G:87,D:71,M:55,A:37,F:18}:{G:86,D:66,M:44,F:21},formation:ks.filter(k=>k!=='G'&&rows[k]).map(k=>rows[k].length).join('-'),subs:new Set(Object.values(rows).flat().map(p=>String(p.jersey)).filter(j=>!st.has(j)))};
+}
 /* Alineació en joc (ESPN): els suplents entren al lloc del titular que surt i els expulsats desapareixen */
 function liveLineup(d,inicial){
   const r=(d&&d.rosters||[]).find(x=>String(x.team&&x.team.id)===TEAM);if(!r||!(r.roster||[]).length)return null;
@@ -996,7 +1007,7 @@ function renderOnze(){
   const el=$('#pitch');if(!el)return;
   if(!S.roster.length){el.innerHTML='';return}
   const hm=heroMatch();
-  if(hm&&hm.mode!=='next'){const L=S.liveSum&&liveLineup(S.liveSum,false);
+  if(hm&&hm.mode!=='next'){const L=S.liveSum&&((hm.mode==='fin'&&onzeManual(hm.m.id,S.liveSum))||liveLineup(S.liveSum,false));
     if(L){const cb0=$('#callBox');if(cb0)cb0.innerHTML=hm.mode==='live'?callHtml(Object.values(L.rows).flat()):'';
       const nt0=$('#nxt');if(nt0)nt0.textContent=(hm.mode==='live'?'Onze en joc':'Onze final')+(L.formation?' · '+L.formation:'');
       const pn0=$('#pitchNote');if(pn0)pn0.innerHTML='';

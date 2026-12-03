@@ -1,0 +1,7 @@
+{
+  "_ajuda": "Correccions manuals de l'onze final. ESPN no publica els canvis de posició dins el partit. Clau = id del partit d'ESPN; cada fila va d'esquerra a dreta amb dorsals. Files: D defensa, M pivots/migcampistes, A ofensius (només a 4-2-3-1 i similars), F davanters.",
+  "401882700": {
+    "_partit": "FC Barcelona 2-1 Atlético Madrid (02/12/2026)",
+    "rows": {"G": [1], "D": [18, 15, 5, 2], "M": [8, 24], "A": [11, 6, 14], "F": [9]}
+  }
+}
