@@ -968,20 +968,29 @@ function liveLineup(d,inicial){
   const r=(d&&d.rosters||[]).find(x=>String(x.team&&x.team.id)===TEAM);if(!r||!(r.roster||[]).length)return null;
   const by=new Map(r.roster.map(x=>[String(x.jersey),x])),red=x=>!inicial&&(x.plays||[]).some(q=>q.redCard);
   const cur=s=>{let c=s,g=0;while(!inicial&&c&&c.subbedOut&&c.subbedOutFor&&g++<6)c=by.get(String(c.subbedOutFor.jersey))||null;return c};
-  const rowOf=a=>/^G/.test(a)?'G':/^(RB|LB|CD|WB|SW|D)/.test(a)?'D':/^(DM|CM|LM|RM|AM$|M)/.test(a)?'M':'F';
+  /* profunditat d'un lloc: 0 porter · 1 defensa · 2 pivot · 3 migcampista · 4 ofensiu o extrem · 5 punta */
+  const dOf=a=>/^G/.test(a)?0:/^(CD|LB|RB|LWB|RWB|SW|D)/.test(a)?1:/^DM/.test(a)?2:/^(CM|LM|RM)/.test(a)?3:/^(AM|LW|RW|SS)/.test(a)?4:/^(F|CF|LF|RF|ST)/.test(a)?5:3;
+  const DS={G:0,LB:1,RB:1,CB:1,DM:2,CM:3,LW:4,RW:4,ST:5};
   const side=a=>/(-L|^LB|^LF|^LM|^LW)/.test(a)?-1:/(-R|^RB|^RF|^RM|^RW)/.test(a)?1:0;
-  const rows={G:[],D:[],M:[],F:[]};
+  const L=[];
   r.roster.filter(x=>x.starter).forEach(s=>{const c=cur(s);if(!c||red(c))return;const a=(s.position&&s.position.abbreviation)||'';
-    const p=S.roster.find(x=>String(x.jersey)===String(c.jersey))||{id:'',name:c.athlete&&c.athlete.displayName||'',jersey:c.jersey,pos:rowOf(a)};
-    let row=rowOf(a),w=side(a),fp=+s.formationPlace||99,dm=/^DM/.test(a);
+    const p=S.roster.find(x=>String(x.jersey)===String(c.jersey))||{id:'',name:c.athlete&&c.athlete.displayName||'',jersey:c.jersey,pos:'M'};
+    let dp=dOf(a),w=side(a),fp=+s.formationPlace||99,dm=/^DM/.test(a);
     if(c!==s&&p.id){   /* suplent: va a la SEVA posició (FotMob + titularitats), no a la del titular que substitueix */
-      const ft=fitOf(p),best=Object.entries(ft).sort((x,y)=>y[1]-x[1])[0];
-      if(best&&best[1]>0){const sl=best[0];row=sl==='G'?'G':/^(LB|RB|CB)$/.test(sl)?'D':/^(DM|CM)$/.test(sl)?'M':'F';
-        w=/^(LB|LW)$/.test(sl)?-1:/^(RB|RW)$/.test(sl)?1:(sideOf(p)||0);fp=50;dm=sl==='DM'}}
-    rows[row].push({p,w,fp,sub:c!==s,dm:dm})});
-  for(const k in rows){rows[k]=rows[k].sort((a,b)=>a.w-b.w||a.fp-b.fp);
-    if(k==='M'){const d=rows.M.filter(x=>x.dm),o=rows.M.filter(x=>!x.dm),h=Math.ceil(o.length/2);rows.M=[...o.slice(0,h),...d,...o.slice(h)]}}   /* migcampista defensiu al centre */
-  return{rows:Object.fromEntries(Object.entries(rows).map(([k,l])=>[k,l.map(x=>x.p)])),formation:r.formation||'',subs:new Set(Object.values(rows).flat().filter(x=>x.sub).map(x=>String(x.p.jersey)))};
+      const best=Object.entries(fitOf(p)).sort((x,y)=>y[1]-x[1])[0];
+      if(best&&best[1]>0&&DS[best[0]]!=null){const sl=best[0];dp=DS[sl];w=/^(LB|LW)$/.test(sl)?-1:/^(RB|RW)$/.test(sl)?1:(sideOf(p)||0);fp=50;dm=sl==='DM'}}
+    L.push({p,dp,w,fp,sub:c!==s,dm})});
+  const ord=l=>l.sort((a,b)=>a.w-b.w||a.fp-b.fp),at=n=>L.filter(x=>x.dp===n);
+  const G=at(0),D=ord(at(1));let A=ord([...at(2),...at(3)]),B=ord(at(4)),C=ord(at(5));
+  const dms=A.filter(x=>x.dm);if(dms.length===1&&A.length>=3){const o=A.filter(x=>!x.dm);A=[...o.slice(0,Math.ceil(o.length/2)),...dms,...o.slice(Math.ceil(o.length/2))]}   /* pivot únic al centre */
+  /* 4 línies d'atac (p. ex. 4-2-3-1) si hi ha un mig ofensiu de veritat; si no, els extrems van amb els puntes (4-3-3, 5-2-3…) */
+  const four=B.length>=3||(B.length>=2&&A.length<=2&&C.length===1);
+  const rows={G:G.map(x=>x.p),D:D.map(x=>x.p),M:A.map(x=>x.p)},y={G:four?87:86,D:four?71:66,M:four?55:44,F:four?18:21};
+  let form=[D.length,A.length];
+  if(four){rows.A=B.map(x=>x.p);y.A=37;rows.F=C.map(x=>x.p);form.push(B.length,C.length)}
+  else{const F=ord([...B,...C]);rows.F=F.map(x=>x.p);form.push(F.length)}
+  Object.keys(rows).forEach(k=>{if(!rows[k].length)delete rows[k]});
+  return{rows,y,formation:form.filter(n=>n>0).join('-'),subs:new Set(L.filter(x=>x.sub).map(x=>String(x.p.jersey)))};
 }
 function renderOnze(){
   const el=$('#pitch');if(!el)return;
@@ -994,7 +1003,7 @@ function renderOnze(){
       const all=Object.values(L.rows).flat(),dup={};all.forEach(p=>{const s=shortName(p.name);dup[s]=(dup[s]||0)+1});
       let h0=PITCHSVG+`<div class="stamp ${hm.mode==='live'?'live':'fin'}" aria-label="${hm.mode==='live'?'En directe':'Finalitzat'}">${hm.mode==='live'?'● EN DIRECTE':'✓ FINALITZAT'}</div>`;
       Object.entries(L.rows).forEach(([pos,l])=>l.forEach((p,i)=>{const x=(i+1)*100/(l.length+1),n=dup[shortName(p.name)]>1?p.name[0]+'. '+shortName(p.name):shortName(p.name);
-        h0+=`<div class="pp" style="left:${x}%;top:${YPOS[pos]}%"${p.id?` onclick="openPlayerSmart('${p.id}')"`:''}><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()">${L.subs.has(String(p.jersey))?'<span class="entra"></span>':''}</div><b>${esc(n)}</b></div>`}));
+        h0+=`<div class="pp" style="left:${x}%;top:${(L.y||YPOS)[pos]}%"${p.id?` onclick="openPlayerSmart('${p.id}')"`:''}><div class="cut"><img src="fotos/${p.jersey}.webp" alt="${esc(p.name)}" onerror="this.parentNode.classList.add('nocut');this.remove()">${L.subs.has(String(p.jersey))?'<span class="entra"></span>':''}</div><b>${esc(n)}</b></div>`}));
       el.innerHTML=h0;return}}
   let {team,rows:prow,ret:retl}=pickEleven('4-3-3'),off=false;
   const XI=S.xi||fmXi();
