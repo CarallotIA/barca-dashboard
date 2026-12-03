@@ -317,7 +317,11 @@ def main():
     age_h = 1e9
     if old.get("generated"):
         age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(old["generated"].replace("Z", "+00:00"))).total_seconds() / 3600
-    team = jget("https://www.fotmob.com/api/data/teams?id=8634&ccode3=ESP")
+    try:
+        team = jget("https://www.fotmob.com/api/data/teams?id=8634&ccode3=ESP")
+    except Exception as ex:   # FotMob ha passat a exigir autenticació (401): es conserven les dades de l'última execució bona
+        print(f"  ✗ FotMob no respon ({ex}): es deixa stats.json com està")
+        return
     ts = [x for x in team["stats"]["tournamentSeasons"] if x["parentLeagueId"] in COMPS]
     seasons = sorted({x["season"] for x in ts}, reverse=True)[:N_SEASONS]
     squad = {}

@@ -46,7 +46,11 @@ def pick_match():
 
 
 def main():
-    mid = pick_match()
+    try:
+        mid = pick_match()
+    except Exception as ex:   # FotMob exigeix autenticació (401): sense dades de partit, la web ho tracta com a «no disponible»
+        print(f"  ✗ FotMob no respon ({ex})")
+        return
     if not mid:
         OUT.write_text("{}", encoding="utf-8")
         print("  (cap partit en curs ni recent)")
