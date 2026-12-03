@@ -976,9 +976,9 @@ function liveLineup(d,inicial){
   r.roster.filter(x=>x.starter).forEach(s=>{const c=cur(s);if(!c||red(c))return;const a=(s.position&&s.position.abbreviation)||'';
     const p=S.roster.find(x=>String(x.jersey)===String(c.jersey))||{id:'',name:c.athlete&&c.athlete.displayName||'',jersey:c.jersey,pos:'M'};
     let dp=dOf(a),w=side(a),fp=+s.formationPlace||99,dm=/^DM/.test(a);
-    if(c!==s&&p.id){   /* suplent: va a la SEVA posició (FotMob + titularitats), no a la del titular que substitueix */
-      const best=Object.entries(fitOf(p)).sort((x,y)=>y[1]-x[1])[0];
-      if(best&&best[1]>0&&DS[best[0]]!=null){const sl=best[0];dp=DS[sl];w=/^(LB|LW)$/.test(sl)?-1:/^(RB|RW)$/.test(sl)?1:(sideOf(p)||0);fp=50;dm=sl==='DM'}}
+    if(c!==s&&p.id){   /* suplent: hereta el lloc de qui substitueix (la formació es manté); només va a la seva posició natural (FotMob) si aquell lloc és més endarrerit que el seu (un migcampista de lateral) */
+      const best=Object.entries(fitOf(p)).sort((x,y)=>y[1]-x[1])[0],grp=n=>n<=1?1:n<=3?2:3;
+      if(best&&best[1]>0&&DS[best[0]]!=null&&grp(dp)<grp(DS[best[0]])){const sl=best[0];dp=DS[sl];w=/^(LB|LW)$/.test(sl)?-1:/^(RB|RW)$/.test(sl)?1:(sideOf(p)||0);fp=50;dm=sl==='DM'}}
     L.push({p,dp,w,fp,sub:c!==s,dm})});
   const ord=l=>l.sort((a,b)=>a.w-b.w||a.fp-b.fp),at=n=>L.filter(x=>x.dp===n);
   const G=at(0),D=ord(at(1));let A=ord([...at(2),...at(3)]),B=ord(at(4)),C=ord(at(5));
