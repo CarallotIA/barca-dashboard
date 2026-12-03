@@ -1911,8 +1911,8 @@ async function openMatch(id){
   if(m.state==='pre'||!m.slug){$('#mdet').innerHTML=m.state==='pre'?'<div class="empty">Encara no hi ha detall d\'aquest partit.</div>':vidBlock(m);return}
   try{
     const d=await getJson(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${id}`);
-    const ev=(d.keyEvents||[]).filter(k=>/Goal|Penalty - Scored|Own Goal|Yellow Card|Red Card|Penalty - Missed/i.test(k.type?.text||'')&&!/Start|End|Half/i.test(k.type?.text||''));
-    const ico=t=>/Yellow/i.test(t)?'🟨':/Red/i.test(t)?'🟥':/Missed|Saved/i.test(t)?penIc(true):/Penalty - Scored/i.test(t)?penIc():'⚽';
+    const ev=(d.keyEvents||[]).filter(k=>/Goal|Penalty - Scored|Own Goal|Yellow Card|Red Card|Penalty - (Missed|Saved)/i.test(k.type?.text||'')&&!/Start|End|Half/i.test(k.type?.text||''));
+    const ico=t=>/^Penalty - Scored/i.test(t)?penIc():/^Penalty - (Missed|Saved)/i.test(t)?penIc(true):/^Yellow Card/i.test(t)?'🟨':/^Red Card/i.test(t)?'🟥':'⚽';   /* «Scored» conté «red»: primer els penals i després les targetes, ancorades */
     let h='';
     if(ev.length)h+=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 6px">Fets del partit</div>`+ev.map(k=>{
       const nm=dispName(k.participants?.[0]?.athlete?.displayName||'');const mine=k.team?.id===TEAM;
