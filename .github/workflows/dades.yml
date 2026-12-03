@@ -35,6 +35,11 @@ jobs:
         env:
           DATA_DIR: ${{ github.workspace }}/data
         run: python scripts/directe.py
+      - name: Vídeos de cada jugador (fcbarcelona.es)
+        continue-on-error: true
+        env:
+          DATA_DIR: ${{ github.workspace }}/data
+        run: python scripts/videos_jugadors.py
       - name: Desa a la branca data
         working-directory: data
         run: |
@@ -44,5 +49,6 @@ jobs:
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           [ -f directe.json ] || echo '{}' > directe.json
           [ -f retorns.json ] || echo '{}' > retorns.json
-          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json directe.json vercel.json
+          [ -f jugadors_videos.json ] || echo '{"players":{}}' > jugadors_videos.json
+          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json directe.json jugadors_videos.json vercel.json
           if git diff --cached --quiet; then echo "Sense canvis"; else git commit -m "chore(data): refresh $(date -u +%FT%TZ)" && git push; fi

@@ -1568,6 +1568,18 @@ function awardsHtml(name){
   const a=AWARDS[norm(name)];if(!a)return'';
   return`<div class="sth">Premis individuals · gala de la Pilota d'Or</div>`+a.map(([n,ys])=>`<div class="tro"><b>${n==="Pilota d'Or"?'🏅 ':'⭐ '}${esc(n)}${ys.length>1?` <i>×${ys.length}</i>`:''}</b><span>${esc(ys.join(', '))}</span></div>`).join('');
 }
+/* Vídeos de Barça Play de la fitxa del jugador a fcbarcelona.es (els recull scripts/videos_jugadors.py a la branca «data») */
+let _pvP=null;
+function loadPlayerVideos(){
+  return _pvP||(_pvP=getJson('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/jugadors_videos.json?t='+Math.floor(Date.now()/36e5)).then(j=>j.players||{}).catch(()=>{_pvP=null;return {}}));
+}
+async function fillPlayerVideos(jersey){
+  const box=$('#pmv');if(!box)return;
+  const V=(await loadPlayerVideos())[String(jersey)];if(!V||!V.length||!$('#pmv'))return;
+  $('#pmv').innerHTML=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 8px">Vídeos al web del club</div>
+   <div class="vgrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">${V.map(v=>`<a class="vd" href="${esc(v.u)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><div class="th">${v.i?`<img src="${esc(v.i)}" alt="" loading="lazy" onerror="this.remove()">`:''}${v.p?'<span class="tag sh">Barça Play</span>':''}<div class="play"><i>▶</i></div></div>
+   <div class="bd"><b>${esc(v.t)}</b><span>${esc(v.d||'')}</span></div></a>`).join('')}</div>`;
+}
 async function fillPlayerExtra(name){
   const box=$('#pmx');if(!box)return;box.innerHTML='<div class="skel" style="height:60px;margin-top:14px"></div>';
   await ensureStats();const D=ST.data;if(!D){box.innerHTML='';return}
@@ -1940,8 +1952,9 @@ function openPlayer(id){
    <div>Naixement<b>${p.dob?esc(p.dob.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})):'–'}</b></div><div>Lloc<b>${esc(p.birth||'–')}</b></div></div>
    ${matchBlock(p)}
    <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:8px">Temporada a LaLiga</div>
-   <div class="sgrid">${cells.map(([k,v])=>`<div><b>${v??0}</b><small>${k}</small></div>`).join('')}</div><div id="pmx"></div><p style="margin-top:14px"><button class="btn" style="cursor:pointer" onclick="openStatPlayerByName(${esc(JSON.stringify(p.name)).replace(/'/g,'&#39;')})">📊 Totes les estadístiques per temporada i competició</button></p>${p.profile?`<p style="margin-top:10px"><a class="btn" style="text-decoration:none;display:inline-block" href="${esc(p.profile)}" target="_blank" rel="noopener noreferrer">Fitxa oficial a fcbarcelona.com ↗</a></p>`:''}</div></div>`);
+   <div class="sgrid">${cells.map(([k,v])=>`<div><b>${v??0}</b><small>${k}</small></div>`).join('')}</div><div id="pmx"></div><div id="pmv"></div><p style="margin-top:14px"><button class="btn" style="cursor:pointer" onclick="openStatPlayerByName(${esc(JSON.stringify(p.name)).replace(/'/g,'&#39;')})">📊 Totes les estadístiques per temporada i competició</button></p>${p.profile?`<p style="margin-top:10px"><a class="btn" style="text-decoration:none;display:inline-block" href="${esc(p.profile)}" target="_blank" rel="noopener noreferrer">Fitxa oficial a fcbarcelona.com ↗</a></p>`:''}</div></div>`);
   fillPlayerExtra(p.name);
+  fillPlayerVideos(p.jersey);
 }
 
 function vidBlock(m){
