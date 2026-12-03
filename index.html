@@ -264,6 +264,9 @@ td.pts{font-weight:900}
 .cic{display:inline-flex;align-items:baseline;gap:2px;font-size:11px;white-space:nowrap;margin:0}.cic em{font-style:normal;color:var(--mut);font-size:10px}.cic small{font-size:9px;color:var(--mut)}.cic.cis{color:var(--mut)}
 @media(max-width:380px){.crn{grid-template-columns:1fr}}
 .evcs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.evc{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px}.evc b{color:var(--or);margin-left:2px}
+.pen{vertical-align:-3px;color:#34d399;flex:none}.pen.miss{color:#ff4d5e}.pmiss{color:#ff7a88}.pmiss s{text-decoration-color:#ff4d5e}
+.vs{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.vs .score{white-space:nowrap}@media(max-width:480px){.vs{gap:8px}.vs .score{font-size:38px}.vs .tm img{width:72px;height:72px}}
+.row .cl{flex:none;width:36px;display:inline-flex;justify-content:center}.row .tv.txt{color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:0 5px;height:18px;white-space:nowrap;font-size:9px;letter-spacing:0}.row>div:last-child{min-width:0}.row.cmp .tvs{gap:4px}
 .tro-m{display:none}.pm .tro-d .sth{margin-top:18px}
 @media(max-width:640px){.tro-d{display:none}.tro-m{display:block}}
 .covers{margin-bottom:16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -821,6 +824,9 @@ function fitOf(p){
   if(rl&&rl.st>0){for(const s in f)f[s]*=.8}
   return f;
 }
+/* Icona de penal: porteria + pilota (verd = gol; vermell i tatxat = fallat o aturat) */
+function penIc(miss){const w=miss?'Penal fallat':'Gol de penal';
+  return`<svg class="pen${miss?' miss':''}" viewBox="0 0 20 16" width="20" height="16" role="img" aria-label="${w}"><title>${w}</title><path d="M2 15V3h16v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="10" cy="9.6" r="3.7" fill="#fff" stroke="#0b1220" stroke-width=".8"/><path d="M10 7.7l1.75 1.25-.67 2.05H8.92l-.67-2.05z" fill="#0b1220"/>${miss?'<path d="M3 15.2L17 2.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>':''}</svg>`}
 /* ---- Partit en directe: gols, targetes i penals fallats (ESPN) ---- */
 async function loadLiveEv(){
   S.liveEv=null;S.liveSum=null;const hm0=heroMatch(),lv=hm0&&hm0.mode!=='next'?hm0.m:null;if(!lv||!lv.slug)return;
@@ -836,9 +842,8 @@ function renderLiveEv(nx){
     if(e.t==='Yellow Card')return`<div>🟨 <b>${m}</b> ${nm}</div>`;
     if(e.t==='Red Card')return`<div>🟥 <b>${m}</b> ${nm}</div>`;
     if(e.t==='Own Goal')return`<div>⚽ <b>${m}</b> ${nm} <small>(p.p.)</small></div>`;
-    if(e.t==='Penalty - Scored')return`<div>⚽ <b>${m}</b> ${nm} <small>(penal)</small></div>`;
-    if(e.t==='Penalty - Missed')return`<div>❌ <b>${m}</b> ${nm} <small>penal fallat</small></div>`;
-    if(e.t==='Penalty - Saved')return`<div>❌ <b>${m}</b> ${nm} <small>penal aturat</small></div>`;
+    if(e.t==='Penalty - Scored')return`<div>${penIc()} <b>${m}</b> ${nm}</div>`;
+    if(e.t==='Penalty - Missed'||e.t==='Penalty - Saved')return`<div class="pmiss">${penIc(true)} <b>${m}</b> <s>${nm}</s></div>`;
     return`<div>⚽ <b>${m}</b> ${nm}</div>`};
   const bcn=ev.filter(e=>e.team===TEAM),opp=ev.filter(e=>e.team!==TEAM),L=nx.home?bcn:opp,R=nx.home?opp:bcn;
   box.innerHTML=`<div class="levl">${L.map(line).join('')}</div><div class="levr">${R.map(line).join('')}</div>`;
@@ -883,8 +888,8 @@ function renderLastRep(lp){
   const box=$('#lastRep');if(!box||!lp)return;const d=S.rep&&S.rep[lp.id];if(!d||!d.rosters||!d.rosters.length){box.innerHTML='';return}
   const mn=q=>esc((q.clock&&q.clock.displayValue||'').replace(/'$/,"'"));
   const icons=p=>{const pl=p.plays||[];let h='';
-    pl.filter(q=>q.didScore).forEach(q=>h+=`<span class="cic" title="Gol ${mn(q)}">⚽${q.ownGoal?'<small>p.p.</small>':q.penaltyKick?'<small>pen.</small>':''}<em>${mn(q)}</em></span>`);
-    pl.filter(q=>q.penaltyKick&&!q.scoringPlay).forEach(q=>h+=`<span class="cic" title="Penal fallat ${mn(q)}">❌<em>${mn(q)}</em></span>`);
+    pl.filter(q=>q.didScore).forEach(q=>h+=`<span class="cic" title="Gol ${mn(q)}">${q.ownGoal?'⚽<small>p.p.</small>':q.penaltyKick?penIc():'⚽'}<em>${mn(q)}</em></span>`);
+    pl.filter(q=>q.penaltyKick&&!q.scoringPlay).forEach(q=>h+=`<span class="cic" title="Penal fallat ${mn(q)}">${penIc(true)}<em>${mn(q)}</em></span>`);
     pl.filter(q=>q.yellowCard).forEach(q=>h+=`<span class="cic" title="Targeta groga ${mn(q)}">🟨<em>${mn(q)}</em></span>`);
     pl.filter(q=>q.redCard).forEach(q=>h+=`<span class="cic" title="Targeta vermella ${mn(q)}">🟥<em>${mn(q)}</em></span>`);
     const sb=pl.find(q=>q.substitution);if(sb)h+=`<span class="cic cis" title="${p.subbedIn?'Entra':'Surt'} ${mn(sb)}"><span class="tri ${p.subbedIn?'tin':'tout'}"></span>${p.subbedIn?`<em>${mn(sb)}</em>`:''}</span>`;
@@ -1069,9 +1074,9 @@ function renderKpis(){
     if(!r)return'';const s=r.s,gap=extra;
     return`<div class="kpis-t">${name}</div>`+[
       ['Classificació',ord(s.rank),gap,true],
-      ['Punts',s.points,`${s.gamesPlayed} partits jugats`],
+      ['Punts',s.points,`${s.gamesPlayed} partits jugats<br>${s.gamesPlayed?Math.round(s.points/(3*s.gamesPlayed)*100):0}% dels punts disputats`],
       ['Balanç',`${s.wins}-${s.ties}-${s.losses}`,'victòries · empats · derrotes'],
-      ['Gols',`${s.pointsFor}:${s.pointsAgainst}`,`diferència ${s.pointDifferential>0?'+':''}${s.pointDifferential}`]
+      ['Gols',`${s.pointsFor}:${s.pointsAgainst}`,`diferència ${s.pointDifferential>0?'+':''}${s.pointDifferential}${s.gamesPlayed?`<br>GF: ${nf(s.pointsFor/s.gamesPlayed,2)} · GC: ${nf(s.pointsAgainst/s.gamesPlayed,2)}`:''}`]
     ].map(([a,b,c,g])=>`<div class="kpi"><small>${a}</small><b class="${g?'g':''}">${b}</b><span>${c}</span></div>`).join('')};
   const ligaGap=me&&sec?(me.s.rank===1?`+${me.s.points-sec.s.points} sobre el 2n`:`${me.s.points-S.liga[0].s.points} del líder`):'';
   const NOTE={'qualifies for round of 16':'Classificat directe per a vuitens','round of 16':'Classificat directe per a vuitens','qualifies for knockout round playoffs':'Anirien a la ronda de play-offs','knockout round playoffs':'Anirien a la ronda de play-offs','eliminated':'Eliminat'};
@@ -1085,21 +1090,26 @@ function renderForm(){
   $('#goalsMini').innerHTML=goalsChart(played().slice(-8),520,170);
 }
 /* Gols a la Champions: es compten dels fets de cada partit (ESPN només dona les estadístiques de jugador de LaLiga). Els partits acabats no canvien, així que es guarden. */
-const UCLG={};
+const UCLG={};   /* gols del Barça per partit (ESPN): els acabats no canvien i es guarden; el partit en directe es torna a llegir a cada refresc */
+try{Object.assign(UCLG,JSON.parse(localStorage.getItem('fcbgoals')||'{}'))}catch(_){}
 async function loadUcl(){
-  const ms=S.all.filter(e=>e.state==='post'&&e.slug==='uefa.champions');
-  await Promise.allSettled(ms.filter(m=>!UCLG[m.id]).map(async m=>{
-    const d=await getJson(`${API}/site/v2/sports/soccer/uefa.champions/summary?event=${m.id}`);
-    const g={};(d.keyEvents||[]).forEach(k=>{
-      if(k.team?.id!==TEAM||!k.scoringPlay||/own/i.test(k.type?.text||''))return;
-      const a=k.participants?.[0]?.athlete;if(a)g[a.id]=(g[a.id]||0)+1});
-    UCLG[m.id]=g}));
-  S.uclGoals={};Object.values(UCLG).forEach(g=>Object.entries(g).forEach(([id,n])=>S.uclGoals[id]=(S.uclGoals[id]||0)+n));
+  const ms=S.all.filter(e=>/^(esp\.1|uefa\.champions|esp\.copa_del_rey|esp\.super_cup)$/.test(e.slug||'')&&(e.state==='post'||e.state==='in'));let ok=true;   /* només partits oficials */
+  await Promise.allSettled(ms.filter(m=>m.state==='in'||!(UCLG[m.id]&&UCLG[m.id].fin)).map(async m=>{
+    try{const d=await getJson(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${m.id}`);
+      const g={};(d.keyEvents||[]).forEach(k=>{
+        if(k.team?.id!==TEAM||!k.scoringPlay||/own/i.test(k.type?.text||''))return;
+        const a=k.participants?.[0]?.athlete;if(a)g[a.id]=(g[a.id]||0)+1});
+      UCLG[m.id]={slug:m.slug,g,fin:m.state==='post'}}catch(_){ok=false}}));
+  S.goalsBy={liga:{},ucl:{},tot:{}};
+  ms.forEach(m=>{const u=UCLG[m.id];if(!u){ok=false;return}
+    Object.entries(u.g).forEach(([id,n])=>{const k=m.slug==='esp.1'?'liga':m.slug==='uefa.champions'?'ucl':'';if(k)S.goalsBy[k][id]=(S.goalsBy[k][id]||0)+n;S.goalsBy.tot[id]=(S.goalsBy.tot[id]||0)+n})});
+  S.goalsOk=ok;S.uclGoals=S.goalsBy.ucl;
+  try{const o={};Object.entries(UCLG).filter(([,v])=>v.fin).forEach(([k,v])=>o[k]=v);localStorage.setItem('fcbgoals',JSON.stringify(o))}catch(_){}
 }
 function renderTop(){
-  const mode=S.tm||'total',U=S.uclGoals||{};
+  const mode=S.tm||'total',U=S.uclGoals||{},G=S.goalsOk&&S.goalsBy;
   $('#tfilters').innerHTML=[['total','Total'],['liga','LaLiga'],['ucl','Champions']].map(([k,n])=>`<button class="f ${k===mode?'on':''}" data-tm="${k}">${n}</button>`).join('');
-  const val=p=>mode==='liga'?(p.st.totalGoals||0):mode==='ucl'?(U[p.id]||0):(p.st.totalGoals||0)+(U[p.id]||0);
+  const val=p=>G?(mode==='liga'?(G.liga[p.id]||0):mode==='ucl'?(G.ucl[p.id]||0):(G.tot[p.id]||0)):mode==='liga'?(p.st.totalGoals||0):mode==='ucl'?(U[p.id]||0):(p.st.totalGoals||0)+(U[p.id]||0);
   const t=[...S.roster].filter(p=>val(p)>0).sort((a,b)=>val(b)-val(a)||(b.st.goalAssists||0)-(a.st.goalAssists||0)).slice(0,10);
   $('#topScorers').innerHTML=t.length?t.map(p=>`<div class="hbar" style="grid-template-columns:140px 1fr 30px;cursor:pointer" onclick="openPlayer('${p.id}')"><span class="n">${esc(p.name)}</span><div class="b"><i style="width:${val(p)/val(t[0])*100}%"></i></div><span class="v">${val(p)}</span></div>`).join(''):'<div class="empty">Sense gols.</div>';
 }
@@ -1849,7 +1859,7 @@ function openPlayerSmart(id){S.dir?openMatchPlayer(id):openPlayer(id)}
 function openMatchPlayer(id){
   const p=S.roster.find(x=>x.id===id);if(!p)return;
   const d=S.dir,nx=S.all.find(e=>e.state==='in')||played().slice(-1)[0];if(!d||!nx){openPlayer(id);return}
-  const lab={'Goal':'⚽ Gol','Goal - Header':'⚽ Gol','Goal - Volley':'⚽ Gol','Penalty - Scored':'⚽ Gol de penal','Own Goal':'⚽ Gol en pròpia','Assist':'🅰️ Assistència','Yellow Card':'🟨 Targeta groga','Red Card':'🟥 Targeta vermella','Penalty - Missed':'❌ Penal fallat','Penalty - Saved':'❌ Penal aturat'};
+  const lab={'Goal':'⚽ Gol','Goal - Header':'⚽ Gol','Goal - Volley':'⚽ Gol','Penalty - Scored':penIc()+' Gol de penal','Own Goal':'⚽ Gol en pròpia','Assist':'🅰️ Assistència','Yellow Card':'🟨 Targeta groga','Red Card':'🟥 Targeta vermella','Penalty - Missed':penIc(true)+' Penal fallat','Penalty - Saved':penIc(true)+' Penal aturat'};
   const evs=pEvents(p).map(e=>`<span class="evc">${lab[e.t]||esc(e.t)} <b>${esc(e.min)}</b></span>`).join('');
   const pl=d.players&&d.players[String(p.jersey)],stats=pl?matchBlock(p,true):'<div class="empty">No consta que hagi participat en aquest partit.</div>';
   const t1=nx.home?['FC Barcelona',nx.opp.name]:[nx.opp.name,'FC Barcelona'],res=nx.state!=='pre'?`${nx.home?nx.gf:nx.ga} – ${nx.home?nx.ga:nx.gf}`:'',stat=nx.state==='in'?` · <span style="color:var(--loss)">en directe ${esc(nx.clock||'')}</span>`:'';
@@ -1902,7 +1912,7 @@ async function openMatch(id){
   try{
     const d=await getJson(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${id}`);
     const ev=(d.keyEvents||[]).filter(k=>/Goal|Penalty - Scored|Own Goal|Yellow Card|Red Card|Penalty - Missed/i.test(k.type?.text||'')&&!/Start|End|Half/i.test(k.type?.text||''));
-    const ico=t=>/Yellow/i.test(t)?'🟨':/Red/i.test(t)?'🟥':/Missed/i.test(t)?'❌':'⚽';
+    const ico=t=>/Yellow/i.test(t)?'🟨':/Red/i.test(t)?'🟥':/Missed|Saved/i.test(t)?penIc(true):/Penalty - Scored/i.test(t)?penIc():'⚽';
     let h='';
     if(ev.length)h+=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 6px">Fets del partit</div>`+ev.map(k=>{
       const nm=dispName(k.participants?.[0]?.athlete?.displayName||'');const mine=k.team?.id===TEAM;
