@@ -752,9 +752,10 @@ const BAIXES={
   7:'Sancionat (Fermín, 2 partits)',
   12:'Lesió: sindesmosi de turmell (Espart)',
   16:'Lesionat, dubtós (Rodri)',
-  15:'Recuperant-se, dubtós (Christensen)',
-  19:'Lesionat (Bardghji)'
+  15:'Recuperant-se, dubtós (Christensen)'
 };
+/* Baixes que s'apliquen SEMPRE, també quan el feed del club (S.bx) substitueix BAIXES. */
+const BAIXES_SEMPRE={19:'Lesionat (Bardghji)'};
 /* Rol real al camp (ESPN només diu porter/defensa/migcampista/davanter). side: -2 esquerra … +2 dreta */
 const ROL={3:['LI',-2],2:['LI',-2],23:['LD',2],5:['DC',.5],18:['DC',-.5],15:['DC',-.5],24:['DC',.7],12:['DC',.7],41:['DC',0],40:['DC',0],33:['DC',0],
   16:['PIV',0],22:['PIV',0],21:['PIV',0],4:['PIV',0],8:['INT',-1],20:['INT',1],6:['INT',-1],7:['INT',1],
@@ -926,7 +927,7 @@ function pickEleven(fm){
   const nx=upcoming()[0];
   /* Convocatòria: la d'ESPN o, si no n'hi ha, la que publica fcbarcelona.cat (només si és posterior al darrer partit jugat) */
   const cc=currentCall(),call=cc?cc.set:null;
-  const info=p=>{const b=(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:call&&!call.has(String(p.jersey))?'No convocat':''};
+  const info=p=>{const b=BAIXES_SEMPRE[p.jersey]||(S.bx||BAIXES)[p.jersey];return p.injured?'Lesionat':b?b:call&&!call.has(String(p.jersey))?'No convocat':''};
   /* Regla de Flick: qui torna d'una lesió (porters a part) no és titular el primer partit. Es considera tornat fins que juga algun minut després de l'alta. */
   const retornat=p=>{const r=S.ret&&S.ret[String(p.jersey)];if(!r||p.pos==='G')return false;const R=+new Date(r.data);return !(S.rec&&S.rec.ev||[]).some(v=>v.t>R&&(v.m[String(p.jersey)]||0)>0)};
   const ret=S.roster.filter(p=>!info(p)&&retornat(p));
