@@ -602,6 +602,14 @@ def coach():
                     trophies.append({"name": TROPHY.get(tr["leagueName"], tr["leagueName"]), "won": sorted(tr["seasonsWon"])})
     except Exception as ex:
         print("  ✗ trofeus:", ex)
+    if not trophies:   # FotMob ja no respon (401): es conserva l'última llista bona i, si no n'hi ha, la coneguda (actualitzar-la a mà quan n'arribi algun de nou)
+        try:
+            trophies = (json.loads(OUT.read_text(encoding="utf-8")).get("coach") or {}).get("trophies") or []
+        except Exception:
+            trophies = []
+    if not trophies:
+        trophies = [{"name": "LaLiga", "won": ["2024/2025", "2025/2026"]}, {"name": "Copa del Rei", "won": ["2024/2025"]},
+                    {"name": "Trofeu Joan Gamper", "won": ["2025"]}, {"name": "Supercopa", "won": ["2024/2025", "2025/2026"]}]
     print(f"  ✓ {total['pj']} partits oficials · {len(trophies)} tipus de trofeus")
     return {"name": "Hansi Flick", "since": COACH_SINCE.date().isoformat(), "total": total, "comps": comps, "trophies": trophies} if total["pj"] else None
 
