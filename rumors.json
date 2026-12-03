@@ -1,0 +1,258 @@
+{
+"generated": "2026-12-03",
+"source": "FotMob Rumour Mill",
+"rumours": [
+{
+"pos": "ED",
+"p": "Karim Adeyemi",
+"prob": "",
+"date": "2026-12-03",
+"src": "Ekremkonur",
+"from": "Barcelona",
+"to": "PSG"
+},
+{
+"pos": "MCO",
+"p": "Eli Junior Kroupi",
+"prob": "",
+"date": "2026-12-03",
+"src": "RMC",
+"from": "Bournemouth",
+"to": "Barcelona"
+},
+{
+"pos": "DC",
+"p": "Yassir Zabiri",
+"prob": "",
+"date": "2026-12-02",
+"src": "Radio Marca",
+"from": "Rennes",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Ruud Nijstad",
+"prob": "",
+"date": "2026-12-02",
+"src": "Fabrizio Romano",
+"from": "Twente",
+"to": "Barcelona"
+},
+{
+"pos": "LI",
+"p": "Álex Balde",
+"prob": "",
+"date": "2026-12-02",
+"src": "Tuttosport",
+"from": "Barcelona",
+"to": "AC Milan"
+},
+{
+"pos": "DFC",
+"p": "Joane Gadou",
+"prob": "",
+"date": "2026-12-01",
+"src": "Diario SPORT",
+"from": "Dortmund",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Virgil Van Dijk",
+"prob": "",
+"date": "2026-12-01",
+"src": "DiarioAS",
+"from": "Liverpool",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Natan Souza",
+"prob": "",
+"date": "2026-11-26",
+"src": "elnacional.cat",
+"from": "Betis",
+"to": "Barcelona"
+},
+{
+"pos": "MCO",
+"p": "Ebrima Tunkara",
+"prob": "",
+"date": "2026-11-25",
+"src": "elnacional.cat",
+"from": "Barcelona",
+"to": "Chelsea"
+},
+{
+"pos": "MCO",
+"p": "Fermín López",
+"prob": "",
+"date": "2026-11-25",
+"src": "elnacional.cat",
+"from": "Barcelona",
+"to": "Chelsea"
+},
+{
+"pos": "LD",
+"p": "Ronald Araujo",
+"prob": "Probable",
+"date": "2026-11-22",
+"src": "Mirror",
+"from": "Barcelona",
+"to": "Liverpool"
+},
+{
+"pos": "DFC",
+"p": "Lisandro Martínez",
+"prob": "",
+"date": "2026-11-20",
+"src": "Mundo Deportivo",
+"from": "Man United",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Luka Vuskovic",
+"prob": "",
+"date": "2026-11-19",
+"src": "TEAMtalk.com",
+"from": "Brighton",
+"to": "Barcelona"
+},
+{
+"pos": "DC",
+"p": "Gabriel Rajkovic",
+"prob": "",
+"date": "2026-11-18",
+"src": "TEAMtalk.com",
+"from": "Valerenga",
+"to": "Barcelona"
+},
+{
+"pos": "LD",
+"p": "Jules Kounde",
+"prob": "Probable",
+"date": "2026-11-14",
+"src": "TEAMtalk.com",
+"from": "Barcelona",
+"to": "Chelsea"
+},
+{
+"pos": "DFC",
+"p": "Levi Colwill",
+"prob": "",
+"date": "2026-11-12",
+"src": "footballinsider247",
+"from": "Chelsea",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Jonathan Tah",
+"prob": "",
+"date": "2026-11-12",
+"src": "ESPN",
+"from": "Bayern München",
+"to": "Barcelona"
+},
+{
+"pos": "LI",
+"p": "Álex Balde",
+"prob": "",
+"date": "2026-11-12",
+"src": "TuttoMercatoWeb",
+"from": "Barcelona",
+"to": "Roma"
+},
+{
+"pos": "LI",
+"p": "Piero Hincapié",
+"prob": "",
+"date": "2026-11-04",
+"src": "Diario SPORT",
+"from": "Arsenal",
+"to": "Barcelona"
+},
+{
+"pos": "ED",
+"p": "Estevão",
+"prob": "",
+"date": "2026-11-01",
+"src": "SPORT.es",
+"from": "Chelsea",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Alessandro Bastoni",
+"prob": "",
+"date": "2026-10-31",
+"src": "Mundo Deportivo",
+"from": "Inter",
+"to": "Barcelona"
+},
+{
+"pos": "MCO",
+"p": "Fermín López",
+"prob": "",
+"date": "2026-10-31",
+"src": "Daily Mail",
+"from": "Barcelona",
+"to": "Man United"
+},
+{
+"pos": "MCO",
+"p": "Fermín López",
+"prob": "",
+"date": "2026-10-29",
+"src": "Caughtoffside",
+"from": "Barcelona",
+"to": "PSG"
+},
+{
+"pos": "DFC",
+"p": "Finn Jeltsch",
+"prob": "",
+"date": "2026-10-28",
+"src": "SPORT.es",
+"from": "VfB Stuttgart",
+"to": "Barcelona"
+},
+{
+"pos": "DFC",
+"p": "Castello Lukeba",
+"prob": "",
+"date": "2026-10-27",
+"src": "elnacional.cat",
+"from": "RB Leipzig",
+"to": "Barcelona"
+},
+{
+"pos": "LD",
+"p": "Dodo",
+"prob": "",
+"date": "2026-10-27",
+"src": "Diario SPORT",
+"from": "Fiorentina",
+"to": "Barcelona"
+},
+{
+"pos": "MC",
+"p": "Lucas Bergvall",
+"prob": "",
+"date": "2026-10-26",
+"src": "TEAMtalk.com",
+"from": "Tottenham",
+"to": "Barcelona"
+},
+{
+"pos": "LI",
+"p": "Álex Balde",
+"prob": "",
+"date": "2026-10-20",
+"src": "Fabrizio Romano",
+"from": "Barcelona",
+"to": "Man United"
+}
+]
+}

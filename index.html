@@ -335,6 +335,13 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .rad img{width:100%;height:100%;object-fit:cover;display:block}.rad:hover{opacity:1;transform:translateY(-1px)}
 .tvs{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center}
 .pgrid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.mkh{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+.mkh.in{color:var(--win)}.mkh.out{color:var(--loss)}
+.mkg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.mkc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.mkc h4{margin:0 0 2px;font-size:16px}.mkc .ps{color:var(--mut);font-size:12px;margin-bottom:8px}
+.mkr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
+.mkr small{color:var(--mut);white-space:nowrap}.mkr .pb{color:var(--or);font-weight:700;font-size:11px;margin-left:6px}
 .pod{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:12px}
 .pod .ph2{display:flex;gap:12px;align-items:center}
 .pod .ph2 img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,var(--blau),var(--gran));flex:none}
@@ -455,6 +462,7 @@ footer b{color:var(--txt)}
    <button data-v="estadistiques">Estadístiques</button>
    <button data-v="videos">Vídeos</button>
    <button data-v="podcasts">Podcasts</button>
+   <button data-v="mercat">Mercat</button>
    <button data-v="noticies">Notícies</button>
   </nav>
   <div class="sync"><span class="dot" id="dot"></span><span id="upd">Carregant…</span><button id="refresh" title="Actualitza ara">↻ Actualitza</button></div>
@@ -547,6 +555,12 @@ footer b{color:var(--txt)}
   <div class="sec-title">Podcasts</div><div class="sec-sub">Programes de ràdio i podcast sobre el Barça: els últims episodis, per escoltar-los aquí mateix. S'actualitzen sols.</div>
   <div class="offbar" id="offBar"></div>
   <div class="grid pgrid" id="podGrid"><div class="skel"></div></div>
+ </section>
+
+ <!-- MERCAT -->
+ <section class="view" id="v-mercat">
+  <div class="sec-title">Mercat de fitxatges</div><div class="sec-sub" id="mkSub">Rumors d'arribades i sortides del Barça.</div>
+  <div id="mkBody"><div class="skel" style="height:120px"></div></div>
  </section>
 
  <!-- NOTÍCIES -->
@@ -982,6 +996,19 @@ function fmXi(){
 }
 /* Correccions manuals de l'onze final (onzes.json): ESPN no publica els canvis de posició dins del partit */
 const ONZES={};
+/* Mercat: rumors del Barça del Rumour Mill de FotMob. FotMob bloqueja els servidors, així que rumors.json es renova a mà des del navegador. */
+const POSCA={P:'Porter',DFC:'Defensa central',LI:'Lateral esquerre',LD:'Lateral dret',MCD:'Pivot',MC:'Migcampista',MCO:'Mig ofensiu',EI:'Extrem esquerre',ED:'Extrem dret',DC:'Davanter'};
+async function renderMercat(){
+  const box=$('#mkBody');if(!box)return;
+  let J;try{const r=await fetch('rumors.json?t='+Math.floor(Date.now()/60e3));if(!r.ok)throw 0;J=await r.json()}catch(_){box.innerHTML='<div class="empty">No s\'han pogut carregar els rumors ara mateix.</div>';return}
+  const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
+  const grp=out=>{const m=new Map();J.rumours.filter(r=>out?r.from==='Barcelona':r.to==='Barcelona').forEach(r=>{const k=r.p;if(!m.has(k))m.set(k,{p:r.p,pos:r.pos,l:[]});m.get(k).l.push(r)});return [...m.values()].sort((a,b)=>b.l[0].date.localeCompare(a.l[0].date))};
+  const card=(g,out)=>`<div class="mkc"><h4>${esc(g.p)}</h4><div class="ps">${esc(POSCA[g.pos]||g.pos)}</div>${g.l.map(r=>`<div class="mkr"><span>${out?'→ '+esc(r.to):'← '+esc(r.from)}${r.prob?`<span class="pb">${esc(r.prob)}</span>`:''}<br><small>${esc(r.src)}</small></span><small>${esc(fd(r.date))}</small></div>`).join('')}</div>`;
+  const ins=grp(false),outs=grp(true);
+  box.innerHTML=`<div class="mkh in">Possibles arribades · ${ins.length}</div><div class="mkg">${ins.map(g=>card(g,false)).join('')}</div>
+   <div class="mkh out">Possibles sortides · ${outs.length}</div><div class="mkg">${outs.map(g=>card(g,true)).join('')}</div>`;
+  $('#mkSub').textContent="Rumors d'arribades i sortides del Barça segons el Rumour Mill de FotMob · actualitzat el "+new Date(J.generated+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})+". Són rumors de premsa, no fitxatges confirmats.";
+}
 async function loadOnzes(){try{const r=await fetch('onzes.json?t='+Math.floor(Date.now()/60e3));if(r.ok)Object.assign(ONZES,await r.json())}catch(_){}}
 function onzeManual(id,d){
   const o=ONZES[String(id)];if(!o||!o.rows)return null;
@@ -2006,6 +2033,7 @@ function show(v){
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
   window.scrollTo({top:0});
   if(v==='estadistiques')ensureStats();
+  if(v==='mercat')renderMercat();
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 $('#mfilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('m'in b.dataset)S.mf=b.dataset.m;if('ms'in b.dataset)S.mfs=b.dataset.ms;renderMatches()});
@@ -2030,7 +2058,7 @@ setInterval(()=>{
 },15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-S.last.m>60e3){loadMatches();loadNews();loadVideos()}});
 
-const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','noticies'].includes(h))show(h);
+const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','mercat','noticies'].includes(h))show(h);
 loadMatches();loadNews();loadVideos();ensureStats();
 /* Sense connexió o amb senyal dolent: els programes descarregats es mostren de seguida, sense esperar les dades */
 setTimeout(()=>{if(!S.pods)renderPods()},1500);
