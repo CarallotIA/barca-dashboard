@@ -343,6 +343,7 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .mkr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
 .mkr small{color:var(--mut);white-space:nowrap}.mkr .pb{color:var(--or);font-weight:700;font-size:11px;margin-left:6px}
 .mksec{font-size:18px;font-weight:800;margin:26px 0 4px}
+.mkp{display:flex;align-items:center;gap:12px;margin-bottom:6px}.mkph{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;background:#1a2a4d;flex:none}.mkcl{display:flex;align-items:center;gap:10px}.mkcr{width:28px;height:28px;object-fit:contain;flex:none}.mkfee{font-weight:800;font-size:15px;color:var(--or);white-space:nowrap;text-align:right}.mkfee small{font-weight:400;color:var(--mut);font-size:11px}.mkfn{color:var(--mut);font-size:12px;margin-top:14px}.mkr{align-items:center}
 .mkn{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
 .mkn a{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:inherit;text-decoration:none;transition:.18s}
 .mkn a:hover{border-color:rgba(237,187,0,.55);transform:translateY(-2px)}.mkn a b{font-size:14px;line-height:1.35}.mkn a small{color:var(--mut);font-size:12px}
@@ -1002,23 +1003,34 @@ function fmXi(){
 const ONZES={};
 /* Mercat: rumors del Barça del Rumour Mill de FotMob. FotMob bloqueja els servidors, així que rumors.json es renova a mà des del navegador. */
 const POSCA={P:'Porter',DFC:'Defensa central',LI:'Lateral esquerre',LD:'Lateral dret',MCD:'Pivot',MC:'Migcampista',MCO:'Mig ofensiu',EI:'Extrem esquerre',ED:'Extrem dret',DC:'Davanter'};
-async function renderMercat(){
+const POSGR={P:'P',GK:'P',DFC:'D',LI:'D',LD:'D',CB:'D',LB:'D',RB:'D',MC:'M',MCO:'M',MCD:'M',CM:'M',AM:'M',DM:'M',DC:'F',ED:'F',EI:'F',ST:'F',RW:'F',LW:'F'};
+const MKPOS=[['','Tots'],['P','Porter'],['D','Defensa'],['M','Mig'],['F','Davanter']];
+const FMI='https://images.fotmob.com/image_resources/';
+async function renderMercat(setPos){
   const box=$('#mkBody');if(!box)return;
-  const jf=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(_){return null}};
-  const [A,R]=await Promise.all([jf('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/mercat.json?t='+Math.floor(Date.now()/9e5)),jf('rumors.json?t='+Math.floor(Date.now()/60e3))]);
-  const fm=A&&A.source==='fotmob'&&A.rumours&&A.rumours.length?A.rumours:null,rows=fm||(R&&R.rumours)||[];
+  if(typeof setPos==='string')S.mkPos=setPos;
+  if(!S.mk){
+    const jf=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(_){return null}};
+    const [A,R]=await Promise.all([jf('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/mercat.json?t='+Math.floor(Date.now()/9e5)),jf('rumors.json?t='+Math.floor(Date.now()/60e3))]);
+    S.mk={A,R};
+  }
+  const {A,R}=S.mk,pf=S.mkPos||'';
+  const fm=A&&A.source==='fotmob'&&A.rumours&&A.rumours.length?A.rumours:null,all=fm||(R&&R.rumours)||[];
+  const rows=pf?all.filter(r=>POSGR[r.pos]===pf):all;
   const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'short'});
-  const PB={Low:'Baixa',Medium:'Mitjana',High:'Alta',Probable:'Probable',Inminente:'Imminent'};
-  const grp=out=>{const m=new Map();rows.filter(r=>out?r.from==='Barcelona':r.to==='Barcelona').forEach(r=>{if(!m.has(r.p))m.set(r.p,{p:r.p,pos:r.pos,l:[]});m.get(r.p).l.push(r)});return [...m.values()].sort((a,b)=>b.l[0].date.localeCompare(a.l[0].date))};
-  const card=(g,out)=>`<div class="mkc"><h4>${esc(g.p)}</h4><div class="ps">${esc(POSCA[g.pos]||g.pos)}</div>${g.l.map(r=>`<div class="mkr"><span>${out?'→ '+esc(r.to):'← '+esc(r.from)}${r.loan?'<span class="pb">cessió</span>':r.fee?`<span class="pb">${esc((r.fee/1e6).toLocaleString('ca-ES',{maximumFractionDigits:1}))} M€</span>`:''}${r.prob?`<span class="pb">${esc(PB[r.prob]||r.prob)}</span>`:''}<br><small>${r.url&&safeUrl(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(r.src)} ↗</a>`:esc(r.src)}</small></span><small>${esc(fd(r.date))}</small></div>`).join('')}</div>`;
+  const PB={Low:'Baixa',Medium:'Mitjana',High:'Alta',Probable:'Probable',Inminent:'Imminent',Inminente:'Imminent'};
+  const euro=v=>(v>=1e6?(v/1e6).toLocaleString('ca-ES',{maximumFractionDigits:1})+' M€':Math.round(v/1e3).toLocaleString('ca-ES')+' k€');
+  const crest=(id,n)=>id?`<img class="mkcr" src="${FMI}logo/teamlogo/${id}_xsmall.png" alt="" loading="lazy" onerror="this.remove()">`:'';
+  const grp=out=>{const m=new Map();rows.filter(r=>out?r.from==='Barcelona':r.to==='Barcelona').forEach(r=>{if(!m.has(r.p))m.set(r.p,{p:r.p,pos:r.pos,pid:r.pid,l:[]});m.get(r.p).l.push(r)});return [...m.values()].sort((a,b)=>b.l[0].date.localeCompare(a.l[0].date))};
+  const card=(g,out)=>`<div class="mkc"><div class="mkp">${g.pid?`<img class="mkph" src="${FMI}playerimages/${g.pid}.png" alt="" loading="lazy" onerror="this.remove()">`:'<span class="mkph"></span>'}<div><h4>${esc(g.p)}</h4><div class="ps">${esc(POSCA[g.pos]||g.pos)}</div></div></div>${g.l.map(r=>{const cid=out?r.tid:r.fid,cn=out?r.to:r.from;return`<div class="mkr"><span class="mkcl">${crest(cid)}<span><b>${out?'→ ':'← '}${esc(cn)}</b>${r.prob?`<span class="pb">${esc(PB[r.prob]||r.prob)}</span>`:''}<br><small>${r.url&&safeUrl(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit">${esc(r.src)} ↗</a>`:esc(r.src)} · ${esc(fd(r.date))}</small></span></span><span class="mkfee">${r.loan?'cessió':r.fee?esc(euro(r.fee)):'<small>sense import</small>'}</span></div>`}).join('')}</div>`;
   const ins=grp(false),outs=grp(true);
   const N=(A&&A.news)||[],TIT={arribada:'Possibles arribades',plantilla:'Jugadors de la plantilla',sortida:'Possibles sortides',renovacio:'Renovacions'};
   const newsH=N.length?['arribada','sortida','plantilla','renovacio'].map(t=>{const l=N.filter(n=>n.tipus===t);return l.length?`<div class="mkh ${t==='arribada'?'in':t==='sortida'?'out':''}">${TIT[t]} · ${l.length}</div><div class="mkn">${l.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.title)}</b><small>${esc(n.src)} · ${esc(ago(new Date(n.date)))}${n.jugadors&&n.jugadors.length?' · '+esc(n.jugadors.join(', ')):''}</small></a>`).join('')}</div>`:''}).join(''):'';
-  box.innerHTML=(newsH?`<div class="mksec">Titulars de mercat de la premsa</div>${newsH}`:'')+
-   (rows.length?`<div class="mksec" style="margin-top:34px">Rumour Mill de FotMob${fm?'':' · foto del '+new Date(R.generated+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'long'})}</div>
-   <div class="mkh in">Possibles arribades · ${ins.length}</div><div class="mkg">${ins.map(g=>card(g,false)).join('')}</div>
-   <div class="mkh out">Possibles sortides · ${outs.length}</div><div class="mkg">${outs.map(g=>card(g,true)).join('')}</div>`:'')||'<div class="empty">No s\'han pogut carregar els rumors ara mateix.</div>';
-  $('#mkSub').textContent="Rumors d'arribades i sortides del Barça: titulars de la premsa (s'actualitzen sols cada 15 min)"+(fm?" i dades de FotMob (automàtiques).":(R?" i la darrera foto de FotMob, que s'actualitzarà sola quan FotMob torni a respondre.":"."))+" Són rumors, no fitxatges confirmats.";
+  const bar=`<div class="filters" style="margin:6px 0 4px">${MKPOS.map(([k,n])=>`<button class="f${pf===k?' on':''}" onclick="renderMercat('${k}')">${n}</button>`).join('')}</div>`;
+  box.innerHTML=(all.length?`${bar}<div class="mkh in" style="margin-top:14px">Arribades · ${ins.length}</div>${ins.length?`<div class="mkg">${ins.map(g=>card(g,false)).join('')}</div>`:'<div class="empty">Cap rumor d\'aquesta posició.</div>'}
+   <div class="mkh out">Sortides · ${outs.length}</div>${outs.length?`<div class="mkg">${outs.map(g=>card(g,true)).join('')}</div>`:'<div class="empty">Cap rumor d\'aquesta posició.</div>'}
+   <div class="mkfn">Font: Rumour Mill de FotMob${fm?'':' · actualitzat el '+new Date(R.generated+'T12:00:00').toLocaleDateString('ca-ES',{day:'numeric',month:'long'})}. Imports estimats segons la premsa.</div>`:'')+
+   (newsH?`<div class="mksec">Titulars de la premsa</div>${newsH}`:'')||'<div class="empty">Dades no disponibles ara mateix.</div>';
 }
 async function loadOnzes(){try{const r=await fetch('onzes.json?t='+Math.floor(Date.now()/60e3));if(r.ok)Object.assign(ONZES,await r.json())}catch(_){}}
 function onzeManual(id,d){
@@ -1315,7 +1327,7 @@ function hbars(list,field,empty){
 function psBars(kind){
   const P=S.ps||{};
   const rows=S.roster.map(p=>({p,d:P[p.jersey]})).filter(x=>x.d&&x.p.pos!=='G');
-  if(!rows.length)return'<div class="empty">Dades de FotMob no disponibles ara mateix.</div>';
+  if(!rows.length)return'<div class="empty">Dades no disponibles ara mateix.</div>';
   let l;
   if(kind==='dr')l=rows.filter(x=>x.d.dr>0).sort((a,b)=>b.d.dr-a.d.dr).slice(0,8);
   else l=rows.filter(x=>x.d.pa>=150&&x.d.pp!=null).sort((a,b)=>b.d.pp-a.d.pp).slice(0,8);
@@ -2044,7 +2056,7 @@ function show(v){
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
   window.scrollTo({top:0});
   if(v==='estadistiques')ensureStats();
-  if(v==='mercat')renderMercat();
+  if(v==='mercat'){S.mk=null;renderMercat()}
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 $('#mfilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('m'in b.dataset)S.mf=b.dataset.m;if('ms'in b.dataset)S.mfs=b.dataset.ms;renderMatches()});

@@ -14,6 +14,7 @@ OUT = Path(os.environ.get("DATA_DIR", ROOT)) / "jugadors_videos.json"
 BASE = "https://www.fcbarcelona.es"
 UA = {"User-Agent": "Mozilla/5.0"}
 MAX_AGE = 6 * 3600
+VERSIO = 2   # puja-la si canvia el format: força un refresc encara que el fitxer sigui recent
 
 
 def get(url):
@@ -38,24 +39,32 @@ def players():
     return out
 
 
+def plain(t):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t)).strip()
+
+
 def videos(page):
     res = []
     for blk in page.split('<a\n        href="/es/barca-play/videos/')[1:]:
         href = re.match(r'([^"]+)"', blk)
-        title = re.search(r'data-title="([^"]*)"', blk)
+        # el títol ve dins la targeta (data-title talla els títols amb cometes dins)
+        title = re.search(r'video-thumbnail__title">\s*<div>(.*?)</div>', blk, re.S) or re.search(r'data-title="([^"]*)"', blk)
         if not (href and title):
             continue
         img = re.search(r'data-img-src="([^"]+)"', blk)
         dur = re.search(r'Iniciar v[^<]*</span>\s*(\d{1,2}:\d{2}(?::\d{2})?)', blk)
-        res.append({"t": html.unescape(title.group(1)), "u": BASE + "/es/barca-play/videos/" + href.group(1),
-                    "i": img.group(1) if img else "", "d": dur.group(1) if dur else "",
+        res.append({"t": html.unescape(plain(title.group(1))), "u": BASE + "/es/barca-play/videos/" + href.group(1),
+                    "i": (img.group(1) + ("" if "?" in img.group(1) else "?width=480&height=270")) if img else "", "d": dur.group(1) if dur else "",
                     "p": 1 if "entitlement-type-premium" in blk[:900] else 0})
     return res
 
 
 def main():
     try:   # la data va dins el fitxer: l'mtime no serveix, el checkout de la branca data el renova sempre
-        gen = datetime.strptime(json.loads(OUT.read_text(encoding="utf-8"))["generated"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        if old.get("v") != VERSIO:
+            raise ValueError("format antic")
+        gen = datetime.strptime(old["generated"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         if (datetime.now(timezone.utc) - gen).total_seconds() < MAX_AGE:
             print("jugadors_videos.json recent: no es refà")
             return
@@ -78,7 +87,7 @@ def main():
     if not out:
         print("Cap vídeo trobat: es manté el fitxer anterior")
         return
-    OUT.write_text(json.dumps({"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "players": out}, ensure_ascii=False), encoding="utf-8")
+    OUT.write_text(json.dumps({"v": VERSIO, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "players": out}, ensure_ascii=False), encoding="utf-8")
     print(f"OK: {sum(map(len, out.values()))} vídeos de {len(out)} jugadors ({fails} errors)")
 
 

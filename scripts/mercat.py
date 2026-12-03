@@ -52,7 +52,8 @@ def fotmob():
             fee = r.get("fee") or {}
             rows.append({"p": r["name"], "pos": (r.get("position") or {}).get("label", ""), "from": r.get("fromClub", ""), "to": r.get("toClub", ""),
                          "src": r.get("sourceName", ""), "date": (r.get("transferDate") or "")[:10], "prob": r.get("probability") or "",
-                         "fee": fee.get("value"), "loan": bool(r.get("onLoan")), "url": r.get("sourceUrl") or ""})
+                         "fee": fee.get("value"), "loan": bool(r.get("onLoan")), "url": r.get("sourceUrl") or "",
+                         "pid": r.get("playerId"), "fid": r.get("fromClubId"), "tid": r.get("toClubId")})
     return rows
 
 

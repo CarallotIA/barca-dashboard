@@ -9,7 +9,11 @@
 "date": "2026-12-03",
 "src": "Ekremkonur",
 "from": "Barcelona",
-"to": "PSG"
+"to": "PSG",
+"pid": 959594,
+"fid": 8634,
+"tid": 9847,
+"loan": true
 },
 {
 "pos": "MCO",
@@ -18,7 +22,11 @@
 "date": "2026-12-03",
 "src": "RMC",
 "from": "Bournemouth",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1460534,
+"fid": 8678,
+"tid": 8634,
+"fee": 79000000
 },
 {
 "pos": "DC",
@@ -27,7 +35,11 @@
 "date": "2026-12-02",
 "src": "Radio Marca",
 "from": "Rennes",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1640985,
+"fid": 9851,
+"tid": 8634,
+"fee": 20000000
 },
 {
 "pos": "DFC",
@@ -36,7 +48,11 @@
 "date": "2026-12-02",
 "src": "Fabrizio Romano",
 "from": "Twente",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1709029,
+"fid": 8611,
+"tid": 8634,
+"fee": 18000000
 },
 {
 "pos": "LI",
@@ -45,7 +61,11 @@
 "date": "2026-12-02",
 "src": "Tuttosport",
 "from": "Barcelona",
-"to": "AC Milan"
+"to": "AC Milan",
+"pid": 1254166,
+"fid": 8634,
+"tid": 8564,
+"fee": 40000000
 },
 {
 "pos": "DFC",
@@ -54,7 +74,11 @@
 "date": "2026-12-01",
 "src": "Diario SPORT",
 "from": "Dortmund",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1479742,
+"fid": 9789,
+"tid": 8634,
+"fee": 50000000
 },
 {
 "pos": "DFC",
@@ -63,7 +87,10 @@
 "date": "2026-12-01",
 "src": "DiarioAS",
 "from": "Liverpool",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 209405,
+"fid": 8650,
+"tid": 8634
 },
 {
 "pos": "DFC",
@@ -72,7 +99,10 @@
 "date": "2026-11-26",
 "src": "elnacional.cat",
 "from": "Betis",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1188375,
+"fid": 8603,
+"tid": 8634
 },
 {
 "pos": "MCO",
@@ -81,7 +111,10 @@
 "date": "2026-11-25",
 "src": "elnacional.cat",
 "from": "Barcelona",
-"to": "Chelsea"
+"to": "Chelsea",
+"pid": 1830583,
+"fid": 8634,
+"tid": 8455
 },
 {
 "pos": "MCO",
@@ -90,7 +123,10 @@
 "date": "2026-11-25",
 "src": "elnacional.cat",
 "from": "Barcelona",
-"to": "Chelsea"
+"to": "Chelsea",
+"pid": 1404415,
+"fid": 8634,
+"tid": 8455
 },
 {
 "pos": "LD",
@@ -99,7 +135,11 @@
 "date": "2026-11-22",
 "src": "Mirror",
 "from": "Barcelona",
-"to": "Liverpool"
+"to": "Liverpool",
+"pid": 921253,
+"fid": 8634,
+"tid": 8650,
+"fee": 55000000
 },
 {
 "pos": "DFC",
@@ -108,7 +148,10 @@
 "date": "2026-11-20",
 "src": "Mundo Deportivo",
 "from": "Man United",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 847983,
+"fid": 10260,
+"tid": 8634
 },
 {
 "pos": "DFC",
@@ -117,7 +160,10 @@
 "date": "2026-11-19",
 "src": "TEAMtalk.com",
 "from": "Brighton",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1413996,
+"fid": 10204,
+"tid": 8634
 },
 {
 "pos": "DC",
@@ -126,7 +172,10 @@
 "date": "2026-11-18",
 "src": "TEAMtalk.com",
 "from": "Valerenga",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1921309,
+"fid": 8007,
+"tid": 8634
 },
 {
 "pos": "LD",
@@ -135,7 +184,11 @@
 "date": "2026-11-14",
 "src": "TEAMtalk.com",
 "from": "Barcelona",
-"to": "Chelsea"
+"to": "Chelsea",
+"pid": 705450,
+"fid": 8634,
+"tid": 8455,
+"fee": 55000000
 },
 {
 "pos": "DFC",
@@ -144,7 +197,10 @@
 "date": "2026-11-12",
 "src": "footballinsider247",
 "from": "Chelsea",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1096400,
+"fid": 8455,
+"tid": 8634
 },
 {
 "pos": "DFC",
@@ -153,7 +209,10 @@
 "date": "2026-11-12",
 "src": "ESPN",
 "from": "Bayern München",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 469700,
+"fid": 9823,
+"tid": 8634
 },
 {
 "pos": "LI",
@@ -162,7 +221,10 @@
 "date": "2026-11-12",
 "src": "TuttoMercatoWeb",
 "from": "Barcelona",
-"to": "Roma"
+"to": "Roma",
+"pid": 1254166,
+"fid": 8634,
+"tid": 8686
 },
 {
 "pos": "LI",
@@ -171,7 +233,10 @@
 "date": "2026-11-04",
 "src": "Diario SPORT",
 "from": "Arsenal",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1137667,
+"fid": 9825,
+"tid": 8634
 },
 {
 "pos": "ED",
@@ -180,7 +245,10 @@
 "date": "2026-11-01",
 "src": "SPORT.es",
 "from": "Chelsea",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1580774,
+"fid": 8455,
+"tid": 8634
 },
 {
 "pos": "DFC",
@@ -189,7 +257,10 @@
 "date": "2026-10-31",
 "src": "Mundo Deportivo",
 "from": "Inter",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 805451,
+"fid": 8636,
+"tid": 8634
 },
 {
 "pos": "MCO",
@@ -198,7 +269,10 @@
 "date": "2026-10-31",
 "src": "Daily Mail",
 "from": "Barcelona",
-"to": "Man United"
+"to": "Man United",
+"pid": 1404415,
+"fid": 8634,
+"tid": 10260
 },
 {
 "pos": "MCO",
@@ -207,7 +281,10 @@
 "date": "2026-10-29",
 "src": "Caughtoffside",
 "from": "Barcelona",
-"to": "PSG"
+"to": "PSG",
+"pid": 1404415,
+"fid": 8634,
+"tid": 9847
 },
 {
 "pos": "DFC",
@@ -216,7 +293,10 @@
 "date": "2026-10-28",
 "src": "SPORT.es",
 "from": "VfB Stuttgart",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1487877,
+"fid": 10269,
+"tid": 8634
 },
 {
 "pos": "DFC",
@@ -225,7 +305,10 @@
 "date": "2026-10-27",
 "src": "elnacional.cat",
 "from": "RB Leipzig",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1253852,
+"fid": 178475,
+"tid": 8634
 },
 {
 "pos": "LD",
@@ -234,7 +317,10 @@
 "date": "2026-10-27",
 "src": "Diario SPORT",
 "from": "Fiorentina",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 750734,
+"fid": 8535,
+"tid": 8634
 },
 {
 "pos": "MC",
@@ -243,7 +329,11 @@
 "date": "2026-10-26",
 "src": "TEAMtalk.com",
 "from": "Tottenham",
-"to": "Barcelona"
+"to": "Barcelona",
+"pid": 1386775,
+"fid": 8586,
+"tid": 8634,
+"fee": 44000000
 },
 {
 "pos": "LI",
@@ -252,7 +342,10 @@
 "date": "2026-10-20",
 "src": "Fabrizio Romano",
 "from": "Barcelona",
-"to": "Man United"
+"to": "Man United",
+"pid": 1254166,
+"fid": 8634,
+"tid": 10260
 }
 ]
 }
