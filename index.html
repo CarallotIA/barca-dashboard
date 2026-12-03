@@ -857,6 +857,16 @@ async function loadDirecte(){
       if(!r.ok)continue;const d=await r.json();
       if(d&&d.match&&d.match.kick&&Math.abs(new Date(d.match.kick)-m.date)<4*3600e3){S.dir=d;return}}catch(_){}
   }
+  /* FotMob bloquejat o sense dades d'aquest partit → estadístiques per jugador d'ESPN (sense xG, passades ni mapa de trets) */
+  if(!m.slug)return;
+  try{const x=await getJson(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${m.id}`);
+    const r=(x.rosters||[]).find(q=>String(q.team&&q.team.id)===TEAM);if(!r)return;
+    const M={totalGoals:'goals',goalAssists:'assists',totalShots:'total_shots',shotsOnTarget:'ShotsOnTarget',foulsCommitted:'fouls',foulsSuffered:'was_fouled',saves:'saves',goalsConceded:'goals_conceded'},players={};
+    (r.roster||[]).forEach(q=>{if(!q.starter&&!q.subbedIn)return;const s={};
+      const gk=/^G/.test((q.position&&q.position.abbreviation)||'');
+      (q.stats||[]).forEach(t=>{if(M[t.name]&&t.value!=null&&(gk||!/saves|goalsConceded/.test(t.name)))s[M[t.name]]=[null,t.value,null]});
+      if(Object.keys(s).length)players[String(q.jersey)]={s}});
+    if(Object.keys(players).length)S.dir={match:{kick:m.date},players,shots:[],updated:new Date().toISOString(),src:'espn'}}catch(_){}
 }
 const DKEYS={minutes_played:['Minuts','n'],goals:['Gols','n'],assists:['Assistències','n'],expected_goals:['xG','x'],expected_assists:['xA','x'],total_shots:['Xuts','n'],ShotsOnTarget:['A porteria','n'],accurate_passes:['Passades','f'],chances_created:['Ocasions creades','n'],touches:['Tocs','n'],touches_opp_box:['Tocs a l\'àrea rival','n'],dribbles_succeeded:['Regats','f'],passes_into_final_third:['Passades al darrer terç','n'],defensive_actions:['Accions defensives','n'],'matchstats.headers.tackles':['Entrades','n'],interceptions:['Intercepcions','n'],clearances:['Rebutjos','n'],recoveries:['Recuperacions','n'],duel_won:['Duels guanyats','n'],was_fouled:['Faltes rebudes','n'],fouls:['Faltes comeses','n'],dispossessed:['Pilotes perdudes','n'],physical_metrics_distance_covered:['Distància','d'],physical_metrics_topspeed:['Vel. màxima','v'],physical_metrics_number_of_sprints:['Esprints','n'],saves:['Aturades','n'],goals_conceded:['Gols encaixats','n'],goals_prevented:['Gols evitats','x'],keeper_sweeper:['Sortides','n'],punches:['Puny','n'],high_claim:['Centres atrapats','n']};
 const DORDER=Object.keys(DKEYS);
