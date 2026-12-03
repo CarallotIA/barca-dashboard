@@ -1431,20 +1431,22 @@ const STV={
  def:['Defensa',['defensive_actions','matchstats.headers.tackles','interceptions','recoveries','clearances','duel_won','duel_won_percent','aerials_won','fouls','dribbled_past']],
  gk:['Porters',['saves','save_percentage','goals_conceded','goals_prevented','clean_sheet_team_title','keeper_sweeper','keeper_high_claim','successful_passes','successful_passes_accuracy']],
  fis:['Físic',['physical_metrics_topspeed','physical_metrics_distance_covered','physical_metrics_number_of_sprints','physical_metrics_sprinting','physical_metrics_running']]};
-/* Mentre FotMob no respon, stats.json queda congelat: afegim els gols d'ESPN dels partits posteriors a la seva data (només gols; minuts i resta no es toquen). */
+/* Mentre FotMob no respon, stats.json queda congelat: els gols de la temporada en curs es substitueixen pels d'ESPN (totes les dades de gols, no una suma). Quan FotMob torna, es recupera el seu valor. */
 function stLive(){
   const D=ST.data;if(!D||!D.generated||!S.goalsOk||!UCLG)return;
-  const gen=+new Date(D.generated),season=D.seasons[0],CODE={'esp.1':'liga','uefa.champions':'ucl','esp.copa_del_rei':'copa','esp.super_cup':'super','esp.joan_gamper':'gamper'};
+  const gen=+new Date(D.generated),season=D.seasons[0],CODE={'esp.1':'liga','uefa.champions':'ucl','esp.copa_del_rei':'copa','esp.super_cup':'super'};
+  const ms=S.all.filter(m=>UCLG[m.id]&&CODE[m.slug]),stale=ms.some(m=>+m.date>gen);
   const pidOf={},find=id=>{if(id in pidOf)return pidOf[id];const r=S.roster.find(x=>x.id===id);let f=null;
     if(r){const a=norm(r.name),l=a.split(' ').pop(),i=a[0];
       f=Object.keys(D.players).find(k=>norm(D.players[k].n)===a)||Object.keys(D.players).find(k=>{const b=norm(D.players[k].n);return b.split(' ').pop()===l&&b[0]===i})||null}
     return pidOf[id]=f};
-  const add={};
-  S.all.forEach(m=>{const u=UCLG[m.id];if(!u||!(+m.date>gen))return;const c=CODE[m.slug];if(!c)return;
-    for(const [id,n] of Object.entries(u.g)){const k=find(id);if(!k)continue;const key=k+'|'+c;add[key]=(add[key]||0)+n}});
+  const tot={},have=new Set();
+  if(stale)ms.forEach(m=>{const c=CODE[m.slug];have.add(c);
+    for(const [id,n] of Object.entries(UCLG[m.id].g)){const k=find(id);if(!k)continue;const key=k+'|'+c;tot[key]=(tot[key]||0)+n}});
   for(const pid in D.players){const ps=D.players[pid].s[season]||{};
-    for(const c in ps){const e=ps[c];if(!e.v||!e.v.goals)continue;if(e._g0==null)e._g0=e.v.goals[0];e.v.goals[0]=e._g0+(add[pid+'|'+c]||0)}}
-  ST.live=Object.keys(add).length>0;
+    for(const c in ps){const e=ps[c];if(!e.v||!e.v.goals)continue;if(e._g0==null)e._g0=e.v.goals[0];
+      e.v.goals[0]=stale&&have.has(c)?(tot[pid+'|'+c]||0):e._g0}}
+  ST.live=stale;
 }
 function stRows(){
   const D=ST.data,pairs=stPairs(),rows=[];
