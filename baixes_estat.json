@@ -43,5 +43,14 @@
   "fins": null,
   "causa": "lesio",
   "src": "fcb"
+ },
+ "8": {
+  "data": "2026-12-06T13:15:39.119946+00:00",
+  "tipus": "doubt",
+  "motiu": "El futbolista canari presenta una lesió lleu a l’adductor dret. El jugador del primer equip Pedro González 'Pedri' presenta una lesió lleu a l’adduct…",
+  "apps": 16,
+  "fins": null,
+  "causa": "lesio",
+  "src": "fcb"
  }
 }
