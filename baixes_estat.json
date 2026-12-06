@@ -34,5 +34,14 @@
   "fins": null,
   "causa": "lesio",
   "src": "fcb"
+ },
+ "7": {
+  "data": "2026-12-02T12:00:00+00:00",
+  "tipus": "out",
+  "motiu": "No convocat (baixa): no podrà comptar amb Fermín López , sancionat amb targeta vermella, ni amb Frenkie de Jon…",
+  "apps": 13,
+  "fins": null,
+  "causa": "lesio",
+  "src": "fcb"
  }
 }
