@@ -1417,10 +1417,13 @@ function histHtml(){
   const D=ST.data;if(!D)return'';
   const H='<div class="sth" style="margin-top:22px">',Z='</div>';
   /* plantilla actual amb el Barça (carrera FotMob: la fila del Barça sense data de sortida) */
-  const cur=[];for(const id in D.players){const q=D.players[id],r=(q.car||[]).find(x=>x[1]===8634&&!x[3]);if(r&&rosterOfName(q.n))cur.push({n:q.n,a:r[4]||0,g:r[5]||0,as:r[6]||0})}
+  /* FotMob (stats.json) pot anar enrere respecte als partits d'aquesta setmana: els gols de la temporada en curs que ESPN ja té i FotMob encara no, se sumen */
+  const cs0=D.seasons[0],fmG=q=>Object.values((q.s&&q.s[cs0])||{}).reduce((t,c)=>t+((((c.v||{}).goals||[0])[0])||0),0);
+  const upG=(q,rp,g)=>{if(!S.goalsOk||!S.goalsBy)return g;const e=S.goalsBy.tot[rp.id]||0,f=fmG(q);return e>f?g+(e-f):g};
+  const cur=[];for(const id in D.players){const q=D.players[id],r=(q.car||[]).find(x=>x[1]===8634&&!x[3]),rp=r&&rosterOfName(q.n);if(r&&rp)cur.push({n:q.n,a:r[4]||0,g:upG(q,rp,r[5]||0),as:r[6]||0})}
   /* rànquing històric: llista fixa + jugadors de la plantilla actual (suma de tots els seus períodes al Barça, FotMob) */
   const nk=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  const act=[];for(const id in D.players){const q=D.players[id];if(!rosterOfName(q.n))continue;const rs=(q.car||[]).filter(x=>x[1]===8634);if(rs.length)act.push({n:q.n,a:rs.reduce((t,x)=>t+(x[4]||0),0),g:rs.reduce((t,x)=>t+(x[5]||0),0)})}
+  const act=[];for(const id in D.players){const q=D.players[id],rp=rosterOfName(q.n);if(!rp)continue;const rs=(q.car||[]).filter(x=>x[1]===8634);if(rs.length)act.push({n:q.n,a:rs.reduce((t,x)=>t+(x[4]||0),0),g:upG(q,rp,rs.reduce((t,x)=>t+(x[5]||0),0))})}
   const merge=(base,k)=>{const have=new Set(base.map(x=>nk(x[0])));return base.concat(act.filter(x=>x[k]>0&&!have.has(nk(x.n))).map(x=>[x.n,x[k],'Plantilla actual',1])).sort((a,b)=>b[1]-a[1]).slice(0,10)};
   const hApps=merge(HIST.apps,'a'),hGoals=merge(HIST.goals,'g');
   const near=(l,k,u)=>{const x=act.filter(y=>y[k]>0).sort((a,b)=>b[k]-a[k])[0];if(!x||l.some(y=>y[3]&&nk(y[0])===nk(x.n)))return'';return` Actiu més proper: ${esc(x.n)} (${nf(x[k])} ${u}, a ${nf(l[l.length-1][1]-x[k])} del top 10).`};
