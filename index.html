@@ -2160,9 +2160,35 @@ const shrLines=(el,skip,n,sep)=>{if(!el)return'';const rs=[...el.querySelectorAl
 const shrUrl=v=>location.origin+location.pathname+(v?'#'+v:'');
 async function shareIt(title,text,url){
   text=(text||'').slice(0,600);
-  try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{if(navigator.share){await navigator.share(url?{title,text,url}:{title,text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText([title,text,url].filter(Boolean).join('\n'));shrToast('Copiat al porta-retalls')}
   catch(_){window.prompt('Copia l\'enllaç',url)}
+}
+/* Imatge del bloc: es clona el node amb els estils calculats i es dibuixa com a PNG (només es comparteix el bloc, no la pàgina) */
+const shrData=async u=>{try{const b=await(await fetch(u,{mode:'cors'})).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)})}catch(_){return null}};
+async function shrSnap(el){
+  const r=el.getBoundingClientRect(),w=Math.ceil(Math.max(r.width,el.scrollWidth)),h=Math.min(Math.ceil(Math.max(r.height,el.scrollHeight)),5000);
+  const clone=el.cloneNode(true),oa=[el,...el.querySelectorAll('*')],ca=[clone,...clone.querySelectorAll('*')];
+  for(let i=0;i<oa.length;i++){const o=oa[i],c=ca[i];if(!c||!c.style)continue;const cs=getComputedStyle(o);let t='';for(let k=0;k<cs.length;k++){const q=cs[k];t+=q+':'+cs.getPropertyValue(q)+';'}c.style.cssText=t;
+    if(o.scrollWidth>o.clientWidth+1&&/(auto|scroll)/.test(cs.overflowX)){c.style.overflow='visible';c.style.width=o.scrollWidth+'px';c.style.maxWidth='none'}
+    if(/url\(/.test(cs.backgroundImage)&&!/url\("?data:/.test(cs.backgroundImage))c.style.backgroundImage='none';
+    if(o.tagName==='CANVAS'){const im=document.createElement('img');try{im.src=o.toDataURL()}catch(_){}im.style.cssText=t;c.replaceWith(im)}}
+  clone.querySelectorAll('.shr,script').forEach(x=>x.remove());
+  await Promise.all([...clone.querySelectorAll('img')].map(async im=>{const u=im.currentSrc||im.src;if(!u||/^data:/.test(u))return;const d=await shrData(u);if(d)im.src=d;else im.remove()}));
+  clone.style.margin='0';clone.style.width=w+'px';clone.style.height=h+'px';clone.style.boxSizing='border-box';clone.style.overflow='hidden';
+  let bg=getComputedStyle(document.body).backgroundColor;if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))bg='#0b1224';
+  const pad=14,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(w+pad*2)+'" height="'+(h+pad*2)+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="padding:'+pad+'px;background:'+bg+';width:'+w+'px;height:'+h+'px;box-sizing:content-box">'+new XMLSerializer().serializeToString(clone)+'</div></foreignObject></svg>';
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+  const k=2,cv=document.createElement('canvas');cv.width=(w+pad*2)*k;cv.height=(h+pad*2)*k;const g=cv.getContext('2d');g.scale(k,k);g.drawImage(img,0,0);
+  return await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/png'));
+}
+async function shareEl(el,title,fallbackText){
+  let blob=null;try{blob=await shrSnap(el)}catch(_){}
+  if(!blob)return shareIt(title,fallbackText||'','');
+  const f=new File([blob],(norm(title).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'barca')+'.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);shrToast('Imatge copiada');return}catch(_){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();shrToast('Imatge descarregada');
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('.shr');if(!b)return;
@@ -2171,17 +2197,17 @@ document.addEventListener('click',e=>{
   if(vd){const m=(vd.getAttribute('onclick')||'').match(/openVideo\('([^']+)'\)/),v=m&&(S.vids||[]).find(x=>x.id===m[1]);
     if(v)return shareIt(v.title,'',v.u||('https://www.youtube.com/watch?v='+v.id));return shareIt(shrLines(vd,'',1),'',shrUrl('videos'))}
   if(ep){const a=ep.querySelector('a.dl'),t=(ep.querySelector('b')||{}).textContent||'';return shareIt(t,'',a?a.href:shrUrl('podcasts'))}
-  if(mb&&b.classList.contains('mx'))return shareIt(shrLines(mb,'',1)||'FC Barcelona',shrLines(mb,'',9).split('\n').slice(1).join('\n'),shrUrl());
+  if(mb&&b.classList.contains('mx'))return shareEl(mb,shrLines(mb,'',1)||'FC Barcelona');
   const na=b.closest('a.nw,.nlist a');
   if(na)return shareIt((na.querySelector('b')||{}).textContent||'Notícia','',na.href);
   const nx=b.closest('#next,#last');
-  if(nx){return shareIt(nx.id==='next'?'Proper partit del Barça':'Últim partit del Barça',shrLines(nx,'',7,' · '),shrUrl('resum'))}
+  if(nx){return shareEl(nx,nx.id==='next'?'Proper partit del Barça':'Últim partit del Barça',shrLines(nx,'',7,' · '))}
   const lu=b.closest('.nxr');
-  if(lu){return shareIt((lu.querySelector('.nxt')||{}).textContent||'Alineació',shrLines(lu,'',16),shrUrl('resum'))}
+  if(lu){return shareEl(lu,(lu.querySelector('.nxt')||{}).textContent||'Alineació',shrLines(lu,'',16))}
   const st=b.closest('.sec-title');
-  if(st){const vw=st.closest('.view'),tg=vw&&vw.querySelector('#standings,#matchList,#stBody,.card'),t=st.textContent.trim();return shareIt(t,shrLines(tg,t,12),shrUrl(view))}
+  if(st){const vw=st.closest('.view'),tg=vw&&vw.querySelector('#standings,#matchList,#stBody,.card'),t=st.textContent.trim();return shareEl(tg,t,shrLines(tg,t,12))}
   const h=b.closest('h2'),card=b.closest('.card');
-  if(h&&card){const t=h.textContent.trim();return shareIt(t,shrLines(card,t,12),shrUrl(view))}
+  if(h&&card){const t=h.textContent.trim();return shareEl(card,t,shrLines(card,t,12))}
 },true);
 function shrAttach(){
   document.querySelectorAll('.card h2').forEach(h=>{if(!h.querySelector('.shr'))h.insertAdjacentHTML('beforeend',shrBtn())});
