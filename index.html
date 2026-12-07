@@ -1324,7 +1324,7 @@ function renderSquad(){
 }
 function plCard(p){return`<button class="pl" onclick="openPlayer('${p.id}')">${p.injured?'<span class="badge-inj">Lesionat</span>':''}${phoHtml(p)}
     <div class="pi"><b>${esc(p.name)}</b><span>${POS[p.pos]||''} · ${p.age||'?'} anys</span>
-    <div class="st"><span class="lg">LaLiga</span><span><em>${p.st.totalGoals??0}</em> gols</span><span><em>${p.st.goalAssists??0}</em> ass.</span><span><em>${p.st.appearances??0}</em> PJ</span></div></div></button>`}
+    <div class="st"><span class="lg">LaLiga</span>${p.pos==='G'?`<span><em>${p.st.goalsConceded??0}</em> gols enc.</span><span><em>${p.st.appearances?(p.st.goalsConceded/p.st.appearances).toFixed(2).replace('.',','):'–'}</em> per partit</span>`:`<span><em>${p.st.totalGoals??0}</em> gols</span><span><em>${p.st.goalAssists??0}</em> ass.</span>`}<span><em>${p.st.appearances??0}</em> PJ</span></div></div></button>`}
 function phoHtml(p){return`<div class="ph ${p.photo?'':'nophoto'}">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" onerror="this.parentNode.classList.add('nophoto');this.remove()">`:''}<span class="num">${p.jersey??''}</span></div>`}
 
 /* ======== Gràfics ======== */
@@ -2055,7 +2055,7 @@ function openMatchPlayer(id){
 }
 function openPlayer(id){
   const p=S.roster.find(x=>x.id===id);if(!p)return;const s=p.st;
-  const cells=p.pos==='G'?[['Partits · LaLiga',s.appearances],['Aturades',s.saves],['Gols encaixats',s.goalsConceded],['Xuts rebuts',s.shotsFaced]]:
+  const cells=p.pos==='G'?[['Partits · LaLiga',s.appearances],['Aturades · LaLiga',s.saves],['Gols encaixats · LaLiga',s.goalsConceded],['Gols encaixats per partit',s.appearances?(s.goalsConceded/s.appearances).toFixed(2).replace('.',','):'–'],['Xuts rebuts',s.shotsFaced]]:
    [['Partits · LaLiga',s.appearances],['Gols · LaLiga',s.totalGoals],...(S.goalsOk&&S.goalsBy?[['Gols · Champions',S.goalsBy.ucl[p.id]||0],['Gols · total',S.goalsBy.tot[p.id]||0]]:[]),['Assistències · LaLiga',s.goalAssists],['Xuts',s.totalShots],['A porteria',s.shotsOnTarget],['Grogues',s.yellowCards],['Vermelles',s.redCards],['Faltes rebudes',s.foulsSuffered]];
   const ps=(S.ps||{})[p.jersey];
   if(ps){
