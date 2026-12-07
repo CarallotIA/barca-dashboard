@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/j/:n", "destination": "/api/jugador?n=:n" }]
+}

@@ -9,7 +9,7 @@ self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (u.origin !== location.origin || u.pathname.startsWith("/api/")) return;   // APIs, àudios i imatges externes: sense tocar (els àudios van a IndexedDB)
+  if (u.origin !== location.origin || u.pathname.startsWith("/api/") || u.pathname.startsWith("/j/")) return;   // APIs, àudios i imatges externes: sense tocar (els àudios van a IndexedDB)
   if (r.mode === "navigate") {                          // pàgina: sempre la més nova; sense xarxa, l'última guardada
     e.respondWith(fetch(r).then(res => { const c = res.clone(); caches.open(V).then(ch => ch.put("index.html", c)); return res; })
       .catch(() => caches.match("index.html")));

@@ -2148,6 +2148,8 @@ setInterval(()=>{
 },15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-S.last.m>60e3){loadMatches();loadNews();loadVideos()}});
 
+{const jm=(location.hash||'').match(/^#jugador=(\d+)$/)||location.pathname.match(/^\/j\/(\d+)/);
+if(jm){let n=0;const t=setInterval(()=>{const p=(S.roster||[]).find(x=>String(x.jersey)===jm[1]);if(p){clearInterval(t);show('plantilla');openPlayer(p.id);history.replaceState(null,'',location.origin+'/#plantilla')}else if(++n>80)clearInterval(t)},400)}}
 const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','mercat','noticies'].includes(h))show(h);
 loadMatches();loadNews();loadVideos();ensureStats();
 /* --- Comparteix: botó discret als quadres (Web Share al mòbil; al PC copia el text i l'enllaç) --- */
@@ -2225,8 +2227,7 @@ document.addEventListener('click',e=>{
   if(ep){const a=ep.querySelector('a.dl'),t=(ep.querySelector('b')||{}).textContent||'';return shareIt(t,'',a?a.href:shrUrl('podcasts'))}
   if(mb&&b.classList.contains('mx')){const hh=mb.querySelector('h3'),vv=hh&&(S.vids||[]).find(x=>x.title===hh.textContent.trim());if(vv)return shareIt(vv.title,'',vv.u||('https://www.youtube.com/watch?v='+vv.id))}
   if(mb&&b.classList.contains('mx')){const hd=norm(mb.innerText.slice(0,400)),pl=(S.roster||[]).find(x=>hd.includes(norm(x.name)));
-    if(pl){const w=document.createElement('div');w.style.cssText='position:fixed;left:-9999px;top:0;width:260px';w.innerHTML=plCard(pl);document.body.appendChild(w);
-      return shareEl(w.firstElementChild,pl.name,pl.name+' · '+(POS[pl.pos]||'')).finally(()=>w.remove())}}
+    if(pl&&pl.jersey!=null)return shareIt(pl.name+' · '+(POS[pl.pos]||'')+' · FC Barcelona',[pl.age?pl.age+' anys':'','LaLiga: '+(pl.st.totalGoals??0)+' gols, '+(pl.st.goalAssists??0)+' ass., '+(pl.st.appearances??0)+' PJ'].filter(Boolean).join(' · '),location.origin+'/j/'+pl.jersey)}
   if(mb&&b.classList.contains('mx'))return shareEl(mb,shrLines(mb,'',1)||'FC Barcelona','',c=>c.querySelectorAll('.vgrid').forEach(v=>{const h=v.previousElementSibling;if(h&&h.classList.contains('sth'))h.remove();v.remove()}));
   const na=b.closest('a.nw,.nlist a');
   if(na)return shareIt((na.querySelector('b')||{}).textContent||'Notícia','',na.href);
