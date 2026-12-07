@@ -533,6 +533,7 @@ footer b{color:var(--txt)}
   <div class="sec-title">Estadístiques</div><div class="sec-sub">De l'equip i de cada jugador, per temporada i competició. Font: FotMob.</div>
   <div class="filters" id="stFilters"></div>
   <div id="stBody"><div class="skel" style="height:220px"></div></div>
+  <div id="stLiveBox">
   <div class="sec-title" style="font-size:20px;margin-top:34px">Aquesta temporada, en directe</div>
   <div class="grid g2" style="margin-bottom:18px">
    <div class="card"><h2>Gols a favor i en contra · últims 12 partits</h2><div id="goalsChart"></div></div>
@@ -550,6 +551,7 @@ footer b{color:var(--txt)}
   <div class="grid g2">
    <div class="card"><h2>A casa i a fora · LaLiga</h2><div id="homeAway"></div></div>
    <div class="card"><h2>Porteria i xuts</h2><div id="gkShots"></div></div>
+  </div>
   </div>
  </section>
 
@@ -1406,6 +1408,7 @@ function renderStatsPage(){
   $('#stFilters').innerHTML=`<span style="display:flex;gap:8px;flex:1 0 100%"><button class="f ${ST.mode==='team'?'on':''}" data-m="team">Equip</button><button class="f ${ST.mode==='players'?'on':''}" data-m="players">Jugadors</button><button class="f ${ST.mode==='hist'?'on':''}" data-m="hist">Històrics</button></span>${ST.mode==='hist'?'':`<select class="search" id="stSeason" aria-label="Temporada" style="margin-left:0">${[...D.seasons,'all'].map(s=>`<option value="${s}" ${s===ST.season?'selected':''}>${sLab(s)}</option>`).join('')}</select>
    <button class="f ${ST.comp==='all'?'on':''}" data-c="all">Totes</button>${comps.map(c=>`<button class="f ${ST.comp===c.code?'on':''}" data-c="${c.code}">${esc(c.name)}</button>`).join('')}`}`;
   $('#stBody').innerHTML=ST.mode==='team'?stTeamHtml():ST.mode==='hist'?histHtml():stPlayersHtml();drawHeat('hmTeam');
+  const lv=$("#stLiveBox");if(lv){const on=ST.mode==='team';if(on&&lv.style.display==='none'&&typeof renderStats==='function'&&S.roster.length)setTimeout(renderStats,0);lv.style.display=on?'':'none'}   /* els gràfics de la temporada en directe són de l'Equip */
 }
 /* --- Històrics --- */
 /* Rècords de tota la història del club (Wikipedia, «List of FC Barcelona records and statistics»; competicions oficials). Rivaldo no hi surt: la font no en dona la xifra. */
