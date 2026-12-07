@@ -2165,7 +2165,10 @@ async function shareIt(title,text,url){
   catch(_){window.prompt('Copia l\'enllaç',url)}
 }
 /* Imatge del bloc: es clona el node amb els estils calculats i es dibuixa com a PNG (només es comparteix el bloc, no la pàgina) */
-const shrData=async u=>{try{const b=await(await fetch(u,{mode:'cors'})).blob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=()=>r(null);f.readAsDataURL(b)})}catch(_){return null}};
+const shrData=async u=>{try{let r;try{r=await fetch(u,{mode:'cors'})}catch(_){r=await fetch(u,{mode:'cors',cache:'reload'})}
+  const bl=await r.blob(),d=await new Promise(o=>{const f=new FileReader();f.onload=()=>o(f.result);f.onerror=()=>o(null);f.readAsDataURL(bl)});if(!d)return null;
+  /* es reencoda petit en PNG: Safari deixa en blanc les imatges grans o WebP dins l'SVG */
+  const im=new Image();im.src=d;await im.decode();const k=Math.min(1,160/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}catch(_){return null}};
 async function shrSnap(el){
   const r=el.getBoundingClientRect(),w=Math.ceil(Math.max(r.width,el.scrollWidth)),h=Math.min(Math.ceil(Math.max(r.height,el.scrollHeight)),5000);
   const clone=el.cloneNode(true),oa=[el,...el.querySelectorAll('*')],ca=[clone,...clone.querySelectorAll('*')];
@@ -2179,7 +2182,8 @@ async function shrSnap(el){
   let bg=getComputedStyle(document.body).backgroundColor;if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg))bg='#0b1224';
   const pad=14,svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(w+pad*2)+'" height="'+(h+pad*2)+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="padding:'+pad+'px;background:'+bg+';width:'+w+'px;height:'+h+'px;box-sizing:content-box">'+new XMLSerializer().serializeToString(clone)+'</div></foreignObject></svg>';
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-  const k=2,cv=document.createElement('canvas');cv.width=(w+pad*2)*k;cv.height=(h+pad*2)*k;const g=cv.getContext('2d');g.scale(k,k);g.drawImage(img,0,0);
+  await Promise.all([...clone.querySelectorAll('img')].map(x=>x.decode?x.decode().catch(()=>0):0));
+  const k=2,cv=document.createElement('canvas');cv.width=(w+pad*2)*k;cv.height=(h+pad*2)*k;const g=cv.getContext('2d');g.scale(k,k);g.drawImage(img,0,0);await new Promise(o=>setTimeout(o,120));g.clearRect(0,0,w+pad*2,h+pad*2);g.drawImage(img,0,0);
   return await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/png'));
 }
 async function shareEl(el,title,fallbackText){
