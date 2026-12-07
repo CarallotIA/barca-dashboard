@@ -87,9 +87,10 @@ main{padding:26px 0 60px}
 .vs .tm img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
 .hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;margin-top:10px}.hcols.h3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.hct{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:4px}.hnt{color:var(--mut);font-size:12px;margin-top:8px}
 .hst{margin-top:14px;font-size:13px}.hst .hr{display:grid;grid-template-columns:1.4fr repeat(7,.6fr) 1.2fr;gap:6px;padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.hst .hr span:first-child{text-align:left;font-weight:600}.hst .hh{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.hpl{display:grid;grid-template-columns:1fr 60px 50px;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.hpl b,.hpl span:last-child{text-align:right}
-.nfm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;margin:-6px 0 18px;align-items:start}
-.nfc{display:flex;flex-direction:column;align-items:center;gap:6px}
-.nfl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.6);text-align:center;padding-top:6px;line-height:1.5;min-width:62px}
+.nfm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;margin:-6px 0 18px;align-items:center}
+.nfc{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:4px}
+.pill.xs{width:22px;height:22px;min-width:22px;font-size:11px}
+.nfl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.6);text-align:center;line-height:1.4;min-width:62px}
 .vs .mid{font-size:13px;color:rgba(255,255,255,.75);font-weight:700;letter-spacing:.1em}
 .vs .score{font-size:46px;font-weight:900;letter-spacing:.02em;line-height:1}
 .cd{display:flex;justify-content:center;gap:10px;margin-top:6px}
@@ -1126,11 +1127,11 @@ function heroMatch(){   /* en directe → partit; després, 12 h «Finalitzat»;
 const tmName=n=>n==='FC Barcelona'?'<span class="tf">FC Barcelona</span><span class="ts">Barça</span>':esc(n);
 /* Forma recent dels dos equips (últims 5 partits, el més recent a dalt): cercles de colors amb V / E / D */
 S.oppForm=S.oppForm||{};
-const formPills=l=>l&&l.length?l.slice().reverse().map(e=>`<span class="pill sm ${e.res}" title="${esc(e.t||'')}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`).join(''):'<span class="empty" style="padding:0">–</span>';
+const formPills=l=>l&&l.length?l.slice().map(e=>`<span class="pill xs ${e.res}" title="${esc(e.t||'')}">${e.res==='W'?'V':e.res==='L'?'D':'E'}</span>`).join(''):'<span class="empty" style="padding:0">–</span>';
 function nfmHtml(nx){
   const mine=played().slice(-5).map(e=>({res:e.res,t:`${e.opp.name} ${e.gf}-${e.ga}`})),opp=S.oppForm[nx.opp.id];
   if(!opp)loadOppForm(nx);
-  const a=formPills(mine),b=opp?formPills(opp):'<span class="skel" style="width:26px;height:140px;border-radius:13px"></span>';
+  const a=formPills(mine),b=opp?formPills(opp):'<span class="skel" style="width:116px;height:22px;border-radius:11px"></span>';
   return`<div class="nfm"><div class="nfc">${nx.home?a:b}</div><div class="nfl">Forma<br>recent</div><div class="nfc">${nx.home?b:a}</div></div>`;
 }
 async function loadOppForm(nx){
