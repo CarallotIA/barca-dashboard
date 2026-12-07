@@ -45,6 +45,11 @@ jobs:
         env:
           DATA_DIR: ${{ github.workspace }}/data
         run: python scripts/mercat.py
+      - name: Carrera de cada jugador al Barça (ESPN, partit a partit)
+        continue-on-error: true
+        env:
+          DATA_DIR: ${{ github.workspace }}/data
+        run: python scripts/carrera.py
       - name: Desa a la branca data
         working-directory: data
         run: |
@@ -56,5 +61,7 @@ jobs:
           [ -f retorns.json ] || echo '{}' > retorns.json
           [ -f jugadors_videos.json ] || echo '{"players":{}}' > jugadors_videos.json
           [ -f mercat.json ] || echo '{"news":[]}' > mercat.json
-          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json directe.json jugadors_videos.json mercat.json vercel.json
+          [ -f carrera.json ] || echo '{"players":{}}' > carrera.json
+          [ -f carrera_partits.json ] || echo '{}' > carrera_partits.json
+          git add feeds.json baixes_estat.json retorns.json pstats.json tv.json pods.json stats.json directe.json jugadors_videos.json mercat.json carrera.json carrera_partits.json vercel.json
           if git diff --cached --quiet; then echo "Sense canvis"; else git commit -m "chore(data): refresh $(date -u +%FT%TZ)" && git push; fi

@@ -1421,13 +1421,16 @@ function histHtml(){
   const cs0=D.seasons[0],fmG=q=>Object.values((q.s&&q.s[cs0])||{}).reduce((t,c)=>t+((((c.v||{}).goals||[0])[0])||0),0);
   const seG=q=>Object.keys(q.s||{}).reduce((t,se)=>t+Object.values(q.s[se]||{}).reduce((a,c)=>a+((((c.v||{}).goals||[0])[0])||0),0),0);
   const upG=(q,rp,g)=>{const e=S.goalsOk&&S.goalsBy?(S.goalsBy.tot[rp.id]||0):0,f=fmG(q);return Math.max(g,seG(q)+Math.max(0,e-f))};
-  const cur=[];for(const id in D.players){const q=D.players[id],r=(q.car||[]).find(x=>x[1]===8634&&!x[3]),rp=r&&rosterOfName(q.n);if(r&&rp)cur.push({n:q.n,a:r[4]||0,g:upG(q,rp,r[5]||0),as:r[6]||0})}
+  const CAR=S.car&&Object.keys(S.car).length?S.car:null;   /* carrera.json: ESPN partit a partit (coincideix amb Wikipedia) */
+  const cur=[];if(CAR)S.roster.forEach(rp=>{const c=CAR[rp.id];if(c)cur.push({n:rp.name,a:c.a,g:c.g,as:c.as})});
+  else for(const id in D.players){const q=D.players[id],r=(q.car||[]).find(x=>x[1]===8634&&!x[3]),rp=r&&rosterOfName(q.n);if(r&&rp)cur.push({n:q.n,a:r[4]||0,g:upG(q,rp,r[5]||0),as:r[6]||0})}
   /* rànquing històric: llista fixa + jugadors de la plantilla actual (suma de tots els seus períodes al Barça, FotMob) */
   const nk=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  const act=[];for(const id in D.players){const q=D.players[id],rp=rosterOfName(q.n);if(!rp)continue;const rs=(q.car||[]).filter(x=>x[1]===8634);if(rs.length)act.push({n:q.n,a:rs.reduce((t,x)=>t+(x[4]||0),0),g:upG(q,rp,rs.reduce((t,x)=>t+(x[5]||0),0))})}
+  const act=[];if(CAR)S.roster.forEach(rp=>{const c=CAR[rp.id];if(c)act.push({n:rp.name,a:c.a,g:c.g})});
+  else for(const id in D.players){const q=D.players[id],rp=rosterOfName(q.n);if(!rp)continue;const rs=(q.car||[]).filter(x=>x[1]===8634);if(rs.length)act.push({n:q.n,a:rs.reduce((t,x)=>t+(x[4]||0),0),g:upG(q,rp,rs.reduce((t,x)=>t+(x[5]||0),0))})}
   const merge=(base,k)=>{const have=new Set(base.map(x=>nk(x[0])));return base.concat(act.filter(x=>x[k]>0&&!have.has(nk(x.n))).map(x=>[x.n,x[k],'Plantilla actual',1])).sort((a,b)=>b[1]-a[1]).slice(0,10)};
   const hApps=merge(HIST.apps,'a'),hGoals=merge(HIST.goals,'g');
-  const near=(l,k,u)=>{const x=act.filter(y=>y[k]>0).sort((a,b)=>b[k]-a[k])[0];if(!x||l.some(y=>y[3]&&nk(y[0])===nk(x.n)))return'';return` Actiu més proper: ${esc(x.n)} (${nf(x[k])} ${u}, a ${nf(l[l.length-1][1]-x[k])} del top 10).`};
+  const near=(l,k,u)=>{const x=act.filter(y=>y[k]>0).sort((a,b)=>b[k]-a[k])[0];if(!x||l.some(y=>y[3]&&nk(y[0])===nk(x.n)))return'';return` Jugador actual més proper: ${esc(x.n)} (${nf(x[k])} ${u}, a ${nf(l[l.length-1][1]-x[k])} del top 10).`};
   const top=k=>cur.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5).map(x=>[x.n,x[k]]);
   const col=(t,l)=>l.length?`<div><div class="hct">${t}</div>${histBars(l)}</div>`:'';
   /* temporades des de 2016/17 */
@@ -1435,9 +1438,9 @@ function histHtml(){
   const all=recSum(ss.flatMap(s=>Object.keys(D.rec[s]).map(c=>[s,c])));
   const pen=S.pen&&S.goalsOk?S.pen:null,pb=pen?Object.entries(pen.by).map(([id,o])=>({n:(S.roster.find(p=>p.id===id)||{}).name||'?',...o})).sort((a,b)=>b.t-a.t):[];
   return`${H}Rècords de la història del club${Z}
-   <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Dades de ${esc(HIST.asApps)}. Font: Wikipedia.${near(hApps,'a','partits')}</div></div>
-   <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Dades de ${esc(HIST.asGoals)} (competicions oficials). Font: Wikipedia.${near(hGoals,'g','gols')}</div></div></div>
-   ${cur.length?`${H}Plantilla actual · amb el Barça${Z}<div class="hcols h3">${col('Partits',top('a'))}${col('Gols',top('g'))}${col('Assistències',top('as'))}</div><div class="hnt">Totes les competicions des que van arribar al club (FotMob).</div>`:''}
+   <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Xifres finals: cap d'aquests jugadors continua al club. Font: Wikipedia.${near(hApps,'a','partits')}</div></div>
+   <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Xifres finals de competicions oficials: cap d'aquests jugadors continua al club. Font: Wikipedia.${near(hGoals,'g','gols')}</div></div></div>
+   ${cur.length?`${H}Plantilla actual · amb el Barça${Z}<div class="hcols h3">${col('Partits',top('a'))}${col('Gols',top('g'))}${col('Assistències',top('as'))}</div><div class="hnt">${CAR?'Competicions oficials des que van arribar al club (ESPN, partit a partit).':'Totes les competicions des que van arribar al club (FotMob).'}</div>`:''}
    ${H}El Barça des de ${esc(sLab(ss[ss.length-1]||''))} · totes les competicions${Z}${recTiles(all)}
    <div class="hst"><div class="hr hh"><span>Temporada</span><span>PJ</span><span>V</span><span>E</span><span>D</span><span>GF</span><span>GC</span><span>% V</span><span>Penals aconseguits</span></div>${rows.map(({s,r,pw})=>`<div class="hr"><span>${esc(sLab(s))}</span><span>${r.pj}</span><span>${r.v}</span><span>${r.e}</span><span>${r.d}</span><span>${r.gf}</span><span>${r.gc}</span><span>${r.pj?Math.round(r.v/r.pj*100)+'%':'–'}</span><span>${pw||'–'}</span></div>`).join('')}</div>
    ${pen?`${H}Penals · temporada ${esc(sLab(D.seasons[0]))}${Z}<div class="stt"><div><small>Llençats</small><b>${pen.t}</b><em>&nbsp;</em></div><div><small>Marcats</small><b>${pen.s}</b><em>&nbsp;</em></div><div><small>% d'encert</small><b>${pen.t?Math.round(pen.s/pen.t*100)+'%':'–'}</b><em>&nbsp;</em></div><div><small>Fallats o aturats</small><b>${pen.t-pen.s}</b><em>&nbsp;</em></div></div>
@@ -2156,6 +2159,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
 if(jm){let n=0;const t=setInterval(()=>{const p=(S.roster||[]).find(x=>String(x.jersey)===jm[1]);if(p){clearInterval(t);show('plantilla');openPlayer(p.id);history.replaceState(null,'',location.origin+'/#plantilla')}else if(++n>80)clearInterval(t)},400)}}
 const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','mercat','noticies'].includes(h))show(h);
 loadMatches();loadNews();loadVideos();ensureStats();
+getJson('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/carrera.json?t='+Math.floor(Date.now()/36e5)).then(j=>{S.car=j.players||{};if(typeof renderStatsPage==='function'&&ST.mode==='hist'&&$('#stBody')&&$('#stBody').innerHTML)renderStatsPage()}).catch(()=>{});
 /* --- Comparteix: botó discret als quadres (Web Share al mòbil; al PC copia el text i l'enllaç) --- */
 const SHR_ICO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const shrBtn=(c='')=>`<button type="button" class="shr ${c}" aria-label="Comparteix" title="Comparteix">${SHR_ICO}</button>`;
