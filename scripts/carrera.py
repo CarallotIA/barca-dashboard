@@ -44,8 +44,17 @@ def read_match(slug, ev_id):
     if not d:
         return None
     g, a, names = {}, {}, {}
+    pf, pc, seen = [0, 0], [0, 0], set()      # penals a favor / en contra: [marcats, fallats o aturats] (les tandes finals no hi compten)
     for k in d.get("keyEvents") or []:
         tx = (k.get("type") or {}).get("text") or ""
+        mp = tx.startswith("Penalty - ") and "shootout" not in tx.lower()
+        if mp:
+            ps0 = k.get("participants") or []
+            key = (tx, str((k.get("team") or {}).get("id")), (k.get("clock") or {}).get("displayValue"), ((ps0[0].get("athlete") or {}).get("id") if ps0 else None))
+            if key not in seen:
+                seen.add(key)
+                v = pf if str((k.get("team") or {}).get("id")) == TEAM else pc
+                v[0 if "Scored" in tx else 1] += 1
         if str((k.get("team") or {}).get("id")) != TEAM or not k.get("scoringPlay"):
             continue
         if "own" in tx.lower() or "shootout" in tx.lower():
@@ -69,7 +78,7 @@ def read_match(slug, ev_id):
             if at.get("id") and (x.get("starter") or x.get("subbedIn")):
                 apps.append(at["id"])
                 names[at["id"]] = at.get("displayName") or names.get(at["id"], "")
-    return {"g": g, "a": a, "p": apps, "n": names}
+    return {"g": g, "a": a, "p": apps, "n": names, "pf": pf, "pc": pc}
 
 
 def main():
@@ -89,14 +98,16 @@ def main():
                 if st == "post" and e["id"] not in cache:
                     todo.append((slug, e["id"], season, (e.get("date") or "")[:10]))
     print(f"{len(cache)} partits desats · {len(todo)} de nous")
+    old = [(m.get("c"), k, m.get("s"), m.get("d")) for k, m in cache.items() if not k.startswith("_") and "pf" not in m and m.get("c")]   # desats abans de llegir els penals
     pending = max(0, len(todo) - MAX_NEW)      # la primera vegada hi ha molts partits: es fan per tandes i carrera.json no es publica fins que n'hi ha cap de pendent
-    todo = todo[:MAX_NEW]
+    todo = (todo + old)[:MAX_NEW]       # primer els nous; després, els antics que encara no tenen els penals
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(lambda t: read_match(t[0], t[1]), todo))
     for (slug, eid, season, date), m in zip(todo, res):
         if m is not None:
             m.update({"c": slug, "s": season, "d": date})
             cache[eid] = m
+    old_left = sum(1 for k, m in cache.items() if not k.startswith("_") and "pf" not in m)
     if not pending and not full:
         cache["_full"] = True
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -114,10 +125,16 @@ def main():
             s["a"] += 1 if pid in m["p"] else 0
             s["g"] += m["g"].get(pid, 0)
             s["as"] += m["a"].get(pid, 0)
+    pens = {}
+    for k, m in cache.items():
+        if k.startswith("_") or "pf" not in m:
+            continue
+        q = pens.setdefault(str(m["s"]), {"s": 0, "m": 0, "cs": 0, "cm": 0})
+        q["s"] += m["pf"][0]; q["m"] += m["pf"][1]; q["cs"] += m["pc"][0]; q["cm"] += m["pc"][1]
     for q in players.values():
         for s in q["s"].values():
             q["g"] += s["g"]; q["a"] += s["a"]; q["as"] += s["as"]
-    out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "first": FIRST, "players": players}
+    out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "first": FIRST, "pens": pens, "pens_full": old_left == 0, "players": players}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(players)} jugadors · {len(cache)} partits")
