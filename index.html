@@ -1466,11 +1466,11 @@ const TAVG=new Set(['goals_team_match','ontarget_scoring_att_team','possession_p
 function aggTeam(pairs){   /* uneix diverses competicions/temporades: mitjanes ponderades per partits i totals sumats (sense posició al rànquing) */
   const acc={};
   for(const [s,c] of pairs){const tm=(ST.data.team[s]||{})[c]||{};
-    for(const k in tm){const [v,sv,rk,rn,mp]=tm[k],a=acc[k]||(acc[k]={v:0,sv:0,mp:0,svw:0,r:[]});const w=mp||0;a.r.push({s,c,rk,n:rn});
+    for(const k in tm){const [v,sv,rk,rn,mp]=tm[k],a=acc[k]||(acc[k]={v:0,sv:0,mp:0,svw:0,r:[]});const w=mp||0;a.r.push({s,c,rk,n:rn});if(k==='penalty_won_team')a.m=(a.m||0)+(v||0)*(sv||0)/100;   /* penals marcats = xiulats × % d'encert de cada competició */
       if(TAVG.has(k)){a.v+=v*w;a.mp+=w;a.sv+=(sv||0);a.svw+=(sv||0)*w}else{a.v+=v;a.mp+=w;a.sv+=(sv||0)}}}
   const o={};
   for(const k in acc){const a=acc[k],d=TD.find(x=>x[0]===k),sub=d&&d[4];
-    o[k]=TAVG.has(k)?[a.mp?a.v/a.mp:null,sub==='t'?a.sv:sub==='a'&&a.mp?a.svw/a.mp:null,null,null,a.mp,a.r]:[a.v,null,null,null,a.mp,a.r]}
+    o[k]=TAVG.has(k)?[a.mp?a.v/a.mp:null,sub==='t'?a.sv:sub==='a'&&a.mp?a.svw/a.mp:null,null,null,a.mp,a.r]:[a.v,k==='penalty_won_team'&&a.v?a.m/a.v*100:null,null,null,a.mp,a.r]}
   return o;
 }
 function multiRank(rl){   /* barra i posicions quan hi ha diverses competicions: mitjana de la posició relativa i detall per competició */
