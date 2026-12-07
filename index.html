@@ -1450,7 +1450,7 @@ function squadCareerHtml(){
 }
 const TD=[ /* clau, etiqueta, grup, decimals, subtítol: t = total, a = % d'encert */
  ['goals_team_match','Gols per partit','Atac',1,'t'],['expected_goals_team','xG (gols esperats)','Atac',1],['ontarget_scoring_att_team','Xuts a porteria per partit','Atac',1],['big_chance_team','Ocasions clares','Atac',0],['big_chance_missed_team','Ocasions clares errades','Atac',0],
- ['penalty_won_team','Penals aconseguits','Atac',0],['touches_in_opp_box_team','Tocs a l\'àrea rival','Atac',0],['corner_taken_team','Córners','Atac',0],['_set_piece_goals_team','Gols de pilota aturada','Atac',0],
+ ['penalty_won_team','Penals','Atac',0,'p'],['touches_in_opp_box_team','Tocs a l\'àrea rival','Atac',0],['corner_taken_team','Córners','Atac',0],['_set_piece_goals_team','Gols de pilota aturada','Atac',0],
  ['possession_percentage_team','Possessió (%)','Joc i passades',1],['accurate_pass_team','Passades completades per partit','Joc i passades',1,'a'],['accurate_long_balls_team','Passades llargues per partit','Joc i passades',1,'a'],['accurate_cross_team','Centres completats per partit','Joc i passades',1,'a'],
  ['goals_conceded_team_match','Gols en contra per partit','Defensa',1,'t'],['clean_sheet_team','Porteries a zero','Defensa',0],['expected_goals_conceded_team','xG en contra','Defensa',1],['_xg_diff_team','Diferència de xG','Defensa',1],
  ['interception_team','Intercepcions per partit','Defensa',1,'t'],['total_tackle_team','Entrades per partit','Defensa',1,'t'],['effective_clearance_team','Rebutjos per partit','Defensa',1,'t'],['poss_won_att_3rd_team','Recuperacions al camp rival per partit','Defensa',1,'t'],['saves_team','Aturades per partit','Defensa',1,'t'],['_set_piece_goals_conceded_team','Gols encaixats de pilota aturada','Defensa',0],
@@ -1484,8 +1484,9 @@ function teamTiles(tm,ranked){
     const l=TD.filter(x=>x[2]===g&&tm[x[0]]&&tm[x[0]][0]!=null);if(!l.length)continue;
     h+=`<div class="sth">${g}</div><div class="stt">`+l.map(([k,lab,,d,sub])=>{
       const [v,sv,rk,n,,rl]=tm[k];
-      const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':'';
-      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small><b>${nf(v,d)}</b><em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+'</div>';
+      const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':sub==='p'?'Xiulats - Marcats - %':'';
+      const bv=sub==='p'?`<b style="font-size:24px;white-space:nowrap">${nf(v,0)} - ${nf(Math.round(v*(sv||0)/100),0)} - ${v?nf(sv||0,0)+'%':'–'}</b>`:`<b>${nf(v,d)}</b>`;
+      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small>${bv}<em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+'</div>';
   }
   return h;
 }
