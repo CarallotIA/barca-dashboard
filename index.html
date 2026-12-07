@@ -1320,10 +1320,11 @@ function renderSquad(){
   const so=$('#psort').value;
   const key={jersey:p=>p.jersey??999,goals:p=>-(p.st.totalGoals||0),assists:p=>-(p.st.goalAssists||0),apps:p=>-(p.st.appearances||0),age:p=>p.age||99}[so];
   l.sort((a,b)=>key(a)-key(b));
-  $('#players').innerHTML=l.map(p=>`<button class="pl" onclick="openPlayer('${p.id}')">${p.injured?'<span class="badge-inj">Lesionat</span>':''}${phoHtml(p)}
-    <div class="pi"><b>${esc(p.name)}</b><span>${POS[p.pos]||''} · ${p.age||'?'} anys</span>
-    <div class="st"><span class="lg">LaLiga</span><span><em>${p.st.totalGoals??0}</em> gols</span><span><em>${p.st.goalAssists??0}</em> ass.</span><span><em>${p.st.appearances??0}</em> PJ</span></div></div></button>`).join('')||'<div class="empty">Cap jugador amb aquest filtre.</div>';
+  $('#players').innerHTML=l.map(plCard).join('')||'<div class="empty">Cap jugador amb aquest filtre.</div>';
 }
+function plCard(p){return`<button class="pl" onclick="openPlayer('${p.id}')">${p.injured?'<span class="badge-inj">Lesionat</span>':''}${phoHtml(p)}
+    <div class="pi"><b>${esc(p.name)}</b><span>${POS[p.pos]||''} · ${p.age||'?'} anys</span>
+    <div class="st"><span class="lg">LaLiga</span><span><em>${p.st.totalGoals??0}</em> gols</span><span><em>${p.st.goalAssists??0}</em> ass.</span><span><em>${p.st.appearances??0}</em> PJ</span></div></div></button>`}
 function phoHtml(p){return`<div class="ph ${p.photo?'':'nophoto'}">${p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy" onerror="this.parentNode.classList.add('nophoto');this.remove()">`:''}<span class="num">${p.jersey??''}</span></div>`}
 
 /* ======== Gràfics ======== */
@@ -2221,6 +2222,9 @@ document.addEventListener('click',e=>{
     if(v)return shareIt(v.title,'',v.u||('https://www.youtube.com/watch?v='+v.id));if(vd.href)return shareIt((vd.querySelector('b')||{}).textContent||'Vídeo','',vd.href);return shareIt(shrLines(vd,'',1),'',shrUrl('videos'))}
   if(ep){const a=ep.querySelector('a.dl'),t=(ep.querySelector('b')||{}).textContent||'';return shareIt(t,'',a?a.href:shrUrl('podcasts'))}
   if(mb&&b.classList.contains('mx')){const hh=mb.querySelector('h3'),vv=hh&&(S.vids||[]).find(x=>x.title===hh.textContent.trim());if(vv)return shareIt(vv.title,'',vv.u||('https://www.youtube.com/watch?v='+vv.id))}
+  if(mb&&b.classList.contains('mx')){const hd=norm(mb.innerText.slice(0,400)),pl=(S.roster||[]).find(x=>hd.includes(norm(x.name)));
+    if(pl){const w=document.createElement('div');w.style.cssText='position:fixed;left:-9999px;top:0;width:260px';w.innerHTML=plCard(pl);document.body.appendChild(w);
+      return shareEl(w.firstElementChild,pl.name,pl.name+' · '+(POS[pl.pos]||'')).finally(()=>w.remove())}}
   if(mb&&b.classList.contains('mx'))return shareEl(mb,shrLines(mb,'',1)||'FC Barcelona');
   const na=b.closest('a.nw,.nlist a');
   if(na)return shareIt((na.querySelector('b')||{}).textContent||'Notícia','',na.href);
