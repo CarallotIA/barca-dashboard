@@ -1414,6 +1414,7 @@ function renderStatsPage(){
 /* Rècords de tota la història del club (Wikipedia, «List of FC Barcelona records and statistics»; competicions oficials). Rivaldo no hi surt: la font no en dona la xifra. */
 const HIST={asApps:"1 de setembre de 2026",asGoals:"16 de maig de 2021",
  apps:[["Lionel Messi",778,"2004–2021"],["Xavi",767,"1998–2015"],["Sergio Busquets",722,"2008–2023"],["Andrés Iniesta",674,"2002–2018"],["Gerard Piqué",616,"2008–2022"],["Carles Puyol",593,"1999–2014"],["Migueli",549,"1973–1988"],["Víctor Valdés",535,"2002–2014"],["Jordi Alba",459,"2012–2023"],["Carles Rexach",450,"1965–1981"]],
+ ballon:[["Lionel Messi",8,"2009, 2010, 2011, 2012, 2015, 2019, 2021 (Barça) i 2023 (Inter Miami)"],["Johan Cruyff",3,"1971 (Ajax), 1973 i 1974 (Barça)"],["Ronaldo Nazário",2,"1997 (Inter) i 2002 (Reial Madrid)"],["Ronaldinho",1,"2005 (Barça)"],["Rivaldo",1,"1999 (Barça)"],["Hristo Stoitxkov",1,"1994 (Barça)"],["Luis Suárez Miramontes",1,"1960 (Barça)"],["Luís Figo",1,"2000 (Reial Madrid)"]],
  goals:[["Lionel Messi",672,"2004–2021"],["César Rodríguez",232,"1942–1955"],["Luis Suárez",198,"2014–2020"],["László Kubala",194,"1950–1961"],["Josep Samitier",184,"1919–1932"],["Josep Escolà",165,"1934–1949"],["Paulino Alcántara",143,"1912–1927"],["Samuel Eto'o",130,"2004–2009"],["Rivaldo",130,"1997–2002"],["Mariano Martín",129,"1940–1948"]]};
 function histBars(l){const mx=l[0][1];return l.map((x,i)=>`<div class="hbar" style="grid-template-columns:170px 1fr 52px"><span class="n" title="${esc(x[2]||'')}">${i+1}. ${esc(x[0])}${x[3]?' <em class="hact" title="En actiu: s\'actualitza sol">●</em>':''}</span><div class="b"><i style="width:${x[1]/mx*100}%"></i></div><span class="v">${nf(x[1])}</span></div>`).join('')}
 function histHtml(){
@@ -1427,8 +1428,9 @@ function histHtml(){
     return{s,r,x,m,f,c}});
   const all=recSum(ss.flatMap(s=>Object.keys(D.rec[s]).map(c=>[s,c])));
   return`${H}Rècords de la història del club${Z}
-   <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Xifres finals: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div>
-   <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Xifres finals de competicions oficials: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div></div>
+   <div class="hcols h3"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Xifres finals: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div>
+   <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Xifres finals de competicions oficials: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div>
+   <div><div class="hct">Pilotes d'or</div>${histBars(HIST.ballon)}<div class="hnt">Jugadors que han passat pel Barça, amb els Pilotes d'or de tota la carrera (no només els guanyats al club). Messi en va guanyar 7 al Barça i 1 a l'Inter Miami; Cruyff, 2 al Barça. Passa el cursor per veure els anys. Font: France Football / Wikipedia.</div></div></div>
    ${squadCareerHtml()}
    ${H}El Barça des de ${esc(sLab(ss[ss.length-1]||''))} · totes les competicions${Z}${recTiles(all)}
    <div class="hst"><div class="hr hh"><span>Temporada</span><span>PJ</span><span>V</span><span>E</span><span>D</span><span>GF</span><span>GC</span><span>% V</span><span>Penals xiulats</span><span>Marcats</span><span>Fallats</span><span>En contra</span></div>${rows.map(({s,r,x,m,f,c})=>`<div class="hr"><span>${esc(sLab(s))}</span><span>${r.pj}</span><span>${r.v}</span><span>${r.e}</span><span>${r.d}</span><span>${r.gf}</span><span>${r.gc}</span><span>${r.pj?Math.round(r.v/r.pj*100)+'%':'–'}</span><span>${x||'–'}</span><span>${x?m+' ('+Math.round(m/x*100)+'%)':'–'}</span><span>${x?f:'–'}</span><span>${c==null?'–':c}</span></div>`).join('')}</div>
