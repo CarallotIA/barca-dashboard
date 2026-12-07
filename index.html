@@ -2170,8 +2170,8 @@ const shrData=async(u,mx)=>{try{let r;try{r=await fetch(u,{mode:'cors'})}catch(_
   const bl=await r.blob(),d=await new Promise(o=>{const f=new FileReader();f.onload=()=>o(f.result);f.onerror=()=>o(null);f.readAsDataURL(bl)});if(!d)return null;
   /* es reencoda petit en PNG: Safari deixa en blanc les imatges grans o WebP dins l'SVG */
   const im=new Image();im.src=d;await im.decode();const k=Math.min(1,(mx||160)/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/png')}catch(_){return null}};
-async function shrSnap(el){
-  const r=el.getBoundingClientRect(),w=Math.ceil(Math.max(r.width,el.scrollWidth)),h=Math.min(Math.ceil(Math.max(r.height,el.scrollHeight)),5000);
+async function shrSnap(el,drop){
+  const r=el.getBoundingClientRect();let w=Math.ceil(Math.max(r.width,el.scrollWidth)),h=Math.min(Math.ceil(Math.max(r.height,el.scrollHeight)),5000);
   const clone=el.cloneNode(true),oa=[el,...el.querySelectorAll('*')],ca=[clone,...clone.querySelectorAll('*')];
   const pairs=[];
   for(let i=0;i<oa.length;i++){const o=oa[i],c=ca[i];if(!c||!c.style)continue;if(o.tagName==='IMG')pairs.push([o,c]);const cs=getComputedStyle(o);let t='';for(let k=0;k<cs.length;k++){const q=cs[k];t+=q+':'+cs.getPropertyValue(q)+';'}c.style.cssText=t;
@@ -2179,12 +2179,14 @@ async function shrSnap(el){
     if(/url\(/.test(cs.backgroundImage)&&!/url\("?data:/.test(cs.backgroundImage))c.style.backgroundImage='none';
     if(o.tagName==='CANVAS'){const im=document.createElement('img');try{im.src=o.toDataURL()}catch(_){}im.style.cssText=t;c.replaceWith(im)}}
   clone.querySelectorAll('.shr,script').forEach(x=>x.remove());
-  clone.style.margin='0';clone.style.width=w+'px';clone.style.height=h+'px';clone.style.boxSizing='border-box';clone.style.overflow='hidden';
+  if(drop)drop(clone);
+  clone.style.margin='0';clone.style.width=w+'px';if(!drop)clone.style.height=h+'px';clone.style.boxSizing='border-box';clone.style.overflow='hidden';
   const probe=document.createElement('div');probe.style.cssText='position:fixed;left:0;top:0;width:'+w+'px;opacity:0;pointer-events:none;visibility:hidden';probe.appendChild(clone);document.body.appendChild(probe);
   const cr=clone.getBoundingClientRect(),pics=pairs.filter(([o,c])=>{if(c.closest&&c.closest('.shr'))return false;const q=c.getBoundingClientRect();return q.width>1&&q.height>1&&getComputedStyle(c).display!=='none'&&getComputedStyle(o).visibility!=='hidden'}).map(([o,c])=>{const q=c.getBoundingClientRect(),cs=getComputedStyle(c),cl=[];
     for(let a=c.parentElement;a;a=a.parentElement){const ac=getComputedStyle(a);if(/(hidden|clip|auto|scroll)/.test(ac.overflowX+ac.overflowY)){const aq=a.getBoundingClientRect();cl.push({x:aq.left-cr.left,y:aq.top-cr.top,w:aq.width,h:aq.height,r:ac.borderTopLeftRadius})}if(a===clone)break}
     return{c,u:o.currentSrc||o.src,x:q.left-cr.left,y:q.top-cr.top,w:q.width,h:q.height,rad:cs.borderTopLeftRadius,fit:cs.objectFit,op:parseFloat(cs.opacity)||1,cl}});
   probe.remove();
+  if(drop){h=Math.min(Math.ceil(cr.height),5000);clone.style.height=h+'px'}
   /* imatges petites (logos): incrustades a l'SVG, així respecten el flux; les grans (escuts, fotos) es dibuixen sobre el canvas */
   pairs.forEach(([o,c])=>{c.style.visibility='hidden';c.removeAttribute('srcset');c.src='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='});
   await Promise.all(pics.filter(o=>o.w*o.h<2600).map(async o=>{const d=await shrData(o.u,Math.ceil(Math.max(o.w,o.h)*2));if(d){o.c.src=d;o.c.style.visibility='visible'}}));
@@ -2206,8 +2208,8 @@ async function shrSnap(el){
     g.drawImage(x,dx,dy,dw,dh);g.restore()});
   return await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('blob')),'image/png'));
 }
-async function shareEl(el,title,fallbackText){
-  let blob=null;try{blob=await shrSnap(el)}catch(_){}
+async function shareEl(el,title,fallbackText,drop){
+  let blob=null;try{blob=await shrSnap(el,drop)}catch(_){}
   if(!blob)return shareIt(title,fallbackText||'','');
   const f=new File([blob],(norm(title).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'barca')+'.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -2225,7 +2227,7 @@ document.addEventListener('click',e=>{
   if(mb&&b.classList.contains('mx')){const hd=norm(mb.innerText.slice(0,400)),pl=(S.roster||[]).find(x=>hd.includes(norm(x.name)));
     if(pl){const w=document.createElement('div');w.style.cssText='position:fixed;left:-9999px;top:0;width:260px';w.innerHTML=plCard(pl);document.body.appendChild(w);
       return shareEl(w.firstElementChild,pl.name,pl.name+' · '+(POS[pl.pos]||'')).finally(()=>w.remove())}}
-  if(mb&&b.classList.contains('mx'))return shareEl(mb,shrLines(mb,'',1)||'FC Barcelona');
+  if(mb&&b.classList.contains('mx'))return shareEl(mb,shrLines(mb,'',1)||'FC Barcelona','',c=>c.querySelectorAll('.vgrid').forEach(v=>{const h=v.previousElementSibling;if(h&&h.classList.contains('sth'))h.remove();v.remove()}));
   const na=b.closest('a.nw,.nlist a');
   if(na)return shareIt((na.querySelector('b')||{}).textContent||'Notícia','',na.href);
   const nx=b.closest('#next,#last');
