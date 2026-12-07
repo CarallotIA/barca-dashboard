@@ -1423,7 +1423,7 @@ function histHtml(){
   /* temporades des de 2016/17 */
   const PE=(S.car&&S.carPens)||{},ss=D.seasons.filter(s=>D.rec&&D.rec[s]),rows=ss.map(s=>{const cs=Object.keys(D.rec[s]),r=recSum(cs.map(c=>[s,c])),e=PE[String(parseInt(s))];
     /* penals: ESPN partit a partit si ja és complet; si no, FotMob (xiulats i % d'encert; els en contra no hi són) */
-    let x,m,f,c;if(e){m=e.s;f=e.m;x=m+f;c=e.cs+e.cm}else{x=cs.reduce((a,k)=>a+((((D.team[s]||{})[k]||{}).penalty_won_team)||[0])[0],0);m=Math.round(cs.reduce((a,k)=>{const t=((D.team[s]||{})[k]||{}).penalty_won_team;return a+(t?t[0]*t[1]/100:0)},0));f=x-m;c=null}
+    let x,m,f,c;if(e){m=e.s;f=e.m+(e.sv||0);x=m+f;c=e.cs+e.cm+(e.cv||0)}else{x=cs.reduce((a,k)=>a+((((D.team[s]||{})[k]||{}).penalty_won_team)||[0])[0],0);m=Math.round(cs.reduce((a,k)=>{const t=((D.team[s]||{})[k]||{}).penalty_won_team;return a+(t?t[0]*t[1]/100:0)},0));f=x-m;c=null}
     return{s,r,x,m,f,c}});
   const all=recSum(ss.flatMap(s=>Object.keys(D.rec[s]).map(c=>[s,c])));
   return`${H}Rècords de la història del club${Z}
@@ -1481,15 +1481,24 @@ function multiRank(rl){   /* barra i posicions quan hi ha diverses competicions:
   const avg=rl.reduce((a,x)=>a+(x.n-x.rk+1)/x.n,0)/rl.length,one=new Set(rl.map(x=>x.s)).size===1;
   return`<div class="rk"><i style="width:${avg*100}%"></i></div><div class="rt">${one?rl.map(x=>`${esc(cName(x.c).replace('Champions','CL').replace('Copa del Rei','Copa'))} ${ord(x.rk)}`).join(' · '):'Posició mitjana: '+nf(rl.reduce((s,x)=>s+x.rk,0)/rl.length,1)}</div>`;
 }
+/* Penals en contra (ESPN, partit a partit; només quan la càrrega és completa): xiulats – aturats – % d'aturats, per a la selecció de temporada i competició */
+function penConcTile(){
+  const PEN=S.carPens;if(!PEN)return'';
+  const CM={liga:'esp.1',ucl:'uefa.champions',copa:'esp.copa_del_rey',super:'esp.super_cup',uel:'uefa.europa'};
+  let x=0,av=0;
+  for(const [s,c] of stPairs()){const e=(PEN[String(parseInt(s))]||{}).c;const o=e&&e[CM[c]];if(o){x+=o.cs+o.cm+(o.cv||0);av+=o.cv||0}}
+  return`<div title="Penals xiulats en contra del Barça (ESPN, partit a partit)"><small>Penals en contra</small><b style="font-size:24px;white-space:nowrap">${x} - ${av} - ${x?nf(av/x*100,0)+'%':'–'}</b><em>Xiulats - Aturats - %</em></div>`;
+}
 function teamTiles(tm,ranked){
   let h='';
   for(const g of ['Atac','Joc i passades','Defensa','Disciplina']){
     const l=TD.filter(x=>x[2]===g&&tm[x[0]]&&tm[x[0]][0]!=null);if(!l.length)continue;
+    const pcT=g==='Defensa'?penConcTile():'';
     h+=`<div class="sth">${g}</div><div class="stt">`+l.map(([k,lab,,d,sub])=>{
       const [v,sv,rk,n,,rl]=tm[k];
       const sb=sub==='t'&&sv?nf(sv,0)+' en total':sub==='a'&&sv?nf(sv,1)+'% d\'encert':sub==='p'?'Xiulats - Marcats - %':'';
       const bv=sub==='p'?`<b style="font-size:24px;white-space:nowrap">${nf(v,0)} - ${nf(Math.round(v*(sv||0)/100),0)} - ${v?nf(sv||0,0)+'%':'–'}</b>`:`<b>${nf(v,d)}</b>`;
-      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small>${bv}<em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+'</div>';
+      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small>${bv}<em>${sb||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+pcT+'</div>';
   }
   return h;
 }
