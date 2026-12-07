@@ -78,7 +78,21 @@ def read_match(slug, ev_id):
             if at.get("id") and (x.get("starter") or x.get("subbedIn")):
                 apps.append(at["id"])
                 names[at["id"]] = at.get("displayName") or names.get(at["id"], "")
-    return {"g": g, "a": a, "p": apps, "n": names, "pf": pf, "pc": pc}
+    fc = fo = -1       # faltes comeses pel Barça i pel rival (boxscore); -1 si el partit no en porta
+    for t in (d.get("boxscore") or {}).get("teams") or []:
+        for st in t.get("statistics") or []:
+            if st.get("name") == "foulsCommitted":
+                try:
+                    v = int(float(st.get("displayValue")))
+                except Exception:
+                    continue
+                if str((t.get("team") or {}).get("id")) == TEAM:
+                    fc = v
+                else:
+                    fo = v
+    if fc < 0 or fo < 0:
+        fc = fo = -1
+    return {"g": g, "a": a, "p": apps, "n": names, "pf": pf, "pc": pc, "fc": fc, "fo": fo}
 
 
 def main():
@@ -98,7 +112,7 @@ def main():
                 if st == "post" and e["id"] not in cache:
                     todo.append((slug, e["id"], season, (e.get("date") or "")[:10]))
     print(f"{len(cache)} partits desats · {len(todo)} de nous")
-    old = [(m.get("c"), k, m.get("s"), m.get("d")) for k, m in cache.items() if not k.startswith("_") and len(m.get("pc") or []) < 3 and m.get("c")]   # desats abans de llegir els penals
+    old = [(m.get("c"), k, m.get("s"), m.get("d")) for k, m in cache.items() if not k.startswith("_") and (len(m.get("pc") or []) < 3 or "fc" not in m) and m.get("c")]   # desats abans de llegir els penals
     pending = max(0, len(todo) - MAX_NEW)      # la primera vegada hi ha molts partits: es fan per tandes i carrera.json no es publica fins que n'hi ha cap de pendent
     todo = (todo + old)[:MAX_NEW]       # primer els nous; després, els antics que encara no tenen els penals
     with ThreadPoolExecutor(6) as ex:
@@ -107,7 +121,7 @@ def main():
         if m is not None:
             m.update({"c": slug, "s": season, "d": date})
             cache[eid] = m
-    old_left = sum(1 for k, m in cache.items() if not k.startswith("_") and len(m.get("pc") or []) < 3)
+    old_left = sum(1 for k, m in cache.items() if not k.startswith("_") and (len(m.get("pc") or []) < 3 or "fc" not in m))
     if not pending and not full:
         cache["_full"] = True
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -127,12 +141,14 @@ def main():
             s["as"] += m["a"].get(pid, 0)
     pens = {}
     for k, m in cache.items():
-        if k.startswith("_") or len(m.get("pc") or []) < 3:
+        if k.startswith("_") or len(m.get("pc") or []) < 3 or "fc" not in m:
             continue
-        q = pens.setdefault(str(m["s"]), {"s": 0, "m": 0, "sv": 0, "cs": 0, "cm": 0, "cv": 0, "c": {}})
-        w = q["c"].setdefault(m["c"], {"s": 0, "m": 0, "sv": 0, "cs": 0, "cm": 0, "cv": 0})
+        q = pens.setdefault(str(m["s"]), {"s": 0, "m": 0, "sv": 0, "cs": 0, "cm": 0, "cv": 0, "fc": 0, "fo": 0, "nf": 0, "c": {}})
+        w = q["c"].setdefault(m["c"], {"s": 0, "m": 0, "sv": 0, "cs": 0, "cm": 0, "cv": 0, "fc": 0, "fo": 0, "nf": 0})
         for o in (q, w):      # total de la temporada i desglossat per competició (s/m/sv = a favor; cs/cm/cv = en contra: marcats, fallats, aturats)
             o["s"] += m["pf"][0]; o["m"] += m["pf"][1]; o["sv"] += m["pf"][2]; o["cs"] += m["pc"][0]; o["cm"] += m["pc"][1]; o["cv"] += m["pc"][2]
+            if m["fc"] >= 0:      # faltes: comeses pel Barça (en contra) i pels rivals (a favor), amb el nombre de partits amb dada
+                o["fc"] += m["fc"]; o["fo"] += m["fo"]; o["nf"] += 1
     for q in players.values():
         for s in q["s"].values():
             q["g"] += s["g"]; q["a"] += s["a"]; q["as"] += s["as"]
