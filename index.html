@@ -85,7 +85,7 @@ main{padding:26px 0 60px}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin:20px 0 16px;text-align:center}
 .vs .tm{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:15px}
 .vs .tm img{width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
-.hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;margin-top:10px}.hcols.h3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.hct{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:4px}.hnt{color:var(--mut);font-size:12px;margin-top:8px}
+.hcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:26px;margin-top:10px}.hcols.h3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.hct{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin-bottom:4px}.hact{color:#34d399;font-style:normal;font-size:10px;vertical-align:middle}.hnt{color:var(--mut);font-size:12px;margin-top:8px}
 .hst{margin-top:14px;font-size:13px}.hst .hr{display:grid;grid-template-columns:1.4fr repeat(7,.6fr) 1.2fr;gap:6px;padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.hst .hr span:first-child{text-align:left;font-weight:600}.hst .hh{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}.hpl{display:grid;grid-template-columns:1fr 60px 50px;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.hpl b,.hpl span:last-child{text-align:right}
 .nfm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;margin:-6px 0 18px;align-items:center}
 .nfc{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:4px}
@@ -1409,13 +1409,19 @@ function renderStatsPage(){
 /* Rècords de tota la història del club (Wikipedia, «List of FC Barcelona records and statistics»; competicions oficials). Rivaldo no hi surt: la font no en dona la xifra. */
 const HIST={asApps:"1 de setembre de 2026",asGoals:"16 de maig de 2021",
  apps:[["Lionel Messi",778,"2004–2021"],["Xavi",767,"1998–2015"],["Sergio Busquets",722,"2008–2023"],["Andrés Iniesta",674,"2002–2018"],["Gerard Piqué",616,"2008–2022"],["Carles Puyol",593,"1999–2014"],["Migueli",549,"1973–1988"],["Víctor Valdés",535,"2002–2014"],["Jordi Alba",459,"2012–2023"],["Carles Rexach",450,"1965–1981"]],
- goals:[["Lionel Messi",672,"2004–2021"],["César Rodríguez",232,"1942–1955"],["Luis Suárez",198,"2014–2020"],["László Kubala",194,"1950–1961"],["Josep Samitier",184,"1919–1932"],["Josep Escolà",165,"1934–1949"],["Paulino Alcántara",143,"1912–1927"],["Samuel Eto'o",130,"2004–2009"],["Mariano Martín",129,"1940–1948"]]};
-function histBars(l){const mx=l[0][1];return l.map((x,i)=>`<div class="hbar" style="grid-template-columns:170px 1fr 52px"><span class="n" title="${esc(x[2]||'')}">${i+1}. ${esc(x[0])}</span><div class="b"><i style="width:${x[1]/mx*100}%"></i></div><span class="v">${nf(x[1])}</span></div>`).join('')}
+ goals:[["Lionel Messi",672,"2004–2021"],["César Rodríguez",232,"1942–1955"],["Luis Suárez",198,"2014–2020"],["László Kubala",194,"1950–1961"],["Josep Samitier",184,"1919–1932"],["Josep Escolà",165,"1934–1949"],["Paulino Alcántara",143,"1912–1927"],["Samuel Eto'o",130,"2004–2009"],["Rivaldo",130,"1997–2002"],["Mariano Martín",129,"1940–1948"]]};
+function histBars(l){const mx=l[0][1];return l.map((x,i)=>`<div class="hbar" style="grid-template-columns:170px 1fr 52px"><span class="n" title="${esc(x[2]||'')}">${i+1}. ${esc(x[0])}${x[3]?' <em class="hact" title="En actiu: s\'actualitza sol">●</em>':''}</span><div class="b"><i style="width:${x[1]/mx*100}%"></i></div><span class="v">${nf(x[1])}</span></div>`).join('')}
 function histHtml(){
   const D=ST.data;if(!D)return'';
   const H='<div class="sth" style="margin-top:22px">',Z='</div>';
   /* plantilla actual amb el Barça (carrera FotMob: la fila del Barça sense data de sortida) */
   const cur=[];for(const id in D.players){const q=D.players[id],r=(q.car||[]).find(x=>x[1]===8634&&!x[3]);if(r&&rosterOfName(q.n))cur.push({n:q.n,a:r[4]||0,g:r[5]||0,as:r[6]||0})}
+  /* rànquing històric: llista fixa + jugadors de la plantilla actual (suma de tots els seus períodes al Barça, FotMob) */
+  const nk=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const act=[];for(const id in D.players){const q=D.players[id];if(!rosterOfName(q.n))continue;const rs=(q.car||[]).filter(x=>x[1]===8634);if(rs.length)act.push({n:q.n,a:rs.reduce((t,x)=>t+(x[4]||0),0),g:rs.reduce((t,x)=>t+(x[5]||0),0)})}
+  const merge=(base,k)=>{const have=new Set(base.map(x=>nk(x[0])));return base.concat(act.filter(x=>x[k]>0&&!have.has(nk(x.n))).map(x=>[x.n,x[k],'Plantilla actual',1])).sort((a,b)=>b[1]-a[1]).slice(0,10)};
+  const hApps=merge(HIST.apps,'a'),hGoals=merge(HIST.goals,'g');
+  const near=(l,k,u)=>{const x=act.filter(y=>y[k]>0).sort((a,b)=>b[k]-a[k])[0];if(!x||l.some(y=>y[3]&&nk(y[0])===nk(x.n)))return'';return` Actiu més proper: ${esc(x.n)} (${nf(x[k])} ${u}, a ${nf(l[l.length-1][1]-x[k])} del top 10).`};
   const top=k=>cur.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5).map(x=>[x.n,x[k]]);
   const col=(t,l)=>l.length?`<div><div class="hct">${t}</div>${histBars(l)}</div>`:'';
   /* temporades des de 2016/17 */
@@ -1423,8 +1429,8 @@ function histHtml(){
   const all=recSum(ss.flatMap(s=>Object.keys(D.rec[s]).map(c=>[s,c])));
   const pen=S.pen&&S.goalsOk?S.pen:null,pb=pen?Object.entries(pen.by).map(([id,o])=>({n:(S.roster.find(p=>p.id===id)||{}).name||'?',...o})).sort((a,b)=>b.t-a.t):[];
   return`${H}Rècords de la història del club${Z}
-   <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(HIST.apps)}<div class="hnt">Dades de ${esc(HIST.asApps)}. Font: Wikipedia.</div></div>
-   <div><div class="hct">Màxims golejadors de la història</div>${histBars(HIST.goals)}<div class="hnt">Dades de ${esc(HIST.asGoals)} (competicions oficials). Font: Wikipedia.</div></div></div>
+   <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Dades de ${esc(HIST.asApps)}. Font: Wikipedia.${near(hApps,'a','partits')}</div></div>
+   <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Dades de ${esc(HIST.asGoals)} (competicions oficials). Font: Wikipedia.${near(hGoals,'g','gols')}</div></div></div>
    ${cur.length?`${H}Plantilla actual · amb el Barça${Z}<div class="hcols h3">${col('Partits',top('a'))}${col('Gols',top('g'))}${col('Assistències',top('as'))}</div><div class="hnt">Totes les competicions des que van arribar al club (FotMob).</div>`:''}
    ${H}El Barça des de ${esc(sLab(ss[ss.length-1]||''))} · totes les competicions${Z}${recTiles(all)}
    <div class="hst"><div class="hr hh"><span>Temporada</span><span>PJ</span><span>V</span><span>E</span><span>D</span><span>GF</span><span>GC</span><span>% V</span><span>Penals aconseguits</span></div>${rows.map(({s,r,pw})=>`<div class="hr"><span>${esc(sLab(s))}</span><span>${r.pj}</span><span>${r.v}</span><span>${r.e}</span><span>${r.d}</span><span>${r.gf}</span><span>${r.gc}</span><span>${r.pj?Math.round(r.v/r.pj*100)+'%':'–'}</span><span>${pw||'–'}</span></div>`).join('')}</div>
