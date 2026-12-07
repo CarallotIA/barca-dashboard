@@ -1,6 +1,6 @@
 /* Permet obrir el dashboard sense connexió (carcassa de la web). Els àudios descarregats es guarden a IndexedDB, no aquí. */
 const V = "fcb-shell-v2";
-const SHELL = ["./", "index.html", "favicon.png", "apple-touch-icon.png", "logos/dazn.svg", "logos/movistar.svg", "logos/orange.svg", "logos/youtube.svg"];
+const SHELL = ["./", "index.html", "favicon.png", "apple-touch-icon.png", "logos/dazn.svg", "logos/movistar.svg", "logos/orange.svg", "logos/youtube.svg", "logos/3cat.png", "logos/rtve.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));

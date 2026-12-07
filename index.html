@@ -239,7 +239,7 @@ td.pts{font-weight:900}
 .meta2{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:16px;font-size:13px;color:rgba(255,255,255,.88)}
 .meta2 .ml{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;align-items:center}
 .meta2 .tv{height:24px;padding:0 7px;background:#000;border:1.5px solid #fff;border-radius:6px;opacity:.92}
-.meta2 .tv img{height:12px;max-width:52px;filter:none}.meta2 .tv.ora img{height:14px}.meta2 .tv.txt{color:#fff;font-size:10px}
+.meta2 .tv img{height:12px;max-width:52px;filter:none}.meta2 .tv.ora img{height:14px}.meta2 .tv.tv3 img{height:14px;max-width:48px}.meta2 .tv.rtve img{height:16px;max-width:40px}.meta2 .tv.txt{color:#fff;font-size:10px}
 .meta2 .tv.pend{height:auto;border:1px dashed rgba(255,255,255,.5);background:transparent;color:rgba(255,255,255,.8);padding:3px 8px}
 .meta2 .tvs{gap:6px}
 .row>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:14px}.row .tvs{gap:8px}.row.cmp .cl{height:25px}.row.cmp .cl img{height:19px}
@@ -334,7 +334,7 @@ svg.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
 .noimg{width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:6px;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.9);background:repeating-linear-gradient(90deg,rgba(0,77,152,.9) 0 18px,rgba(165,0,68,.9) 18px 36px)}
 .tv{display:inline-flex;align-items:center;justify-content:center;height:18px;padding:0 1px;background:none;border:0}
 .tv img{height:14px;width:auto;max-width:44px;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-.tv.ora img{height:16px}
+.tv.ora img{height:16px}.tv.tv3 img{height:15px;border-radius:3px;max-width:48px}.tv.rtve img{height:17px;max-width:40px}
 .tv.txt{font-size:10px;font-weight:800;color:#0b1220;letter-spacing:.03em}
 .tv.pend{white-space:nowrap;background:transparent;color:var(--mut);font-weight:600;border-style:dashed;font-size:10px;box-shadow:none;height:auto;padding:3px 8px}
 .rads{display:inline-flex;gap:6px;align-items:center}.radi{font-size:14px;opacity:.85}
@@ -1259,9 +1259,9 @@ function tvHtml(e){
   if(l===undefined)return'';
   l=[...new Set(l.map(n=>/laliga\s*tv|movistar|^m\+/i.test(n)?'Movistar+':n))];   /* «LaLiga TV M3» és un canal de Movistar+: un sol logo */
   if(!l.length)return'<span class="tvs"><span class="tv pend" title="Encara no s\'ha confirmat l\'operador">Canal per confirmar</span></span>';
-  const cls=n=>/dazn/i.test(n)?'dazn':/movistar/i.test(n)?'mov':/orange/i.test(n)?'ora':/youtube/i.test(n)?'yt':'';
-  const logo={dazn:'dazn',mov:'movistar',ora:'orange',yt:'youtube'};
-  return`<span class="tvs" title="On veure-ho a Espanya">${l.map(n=>{const c=cls(n);return logo[c]?`<span class="tv ${c}" title="${esc(n)}"><img src="logos/${logo[c]}.svg" alt="${esc(n)}"></span>`:`<span class="tv txt">${esc(n)}</span>`}).join('')}</span>`;
+  const cls=n=>/dazn/i.test(n)?'dazn':/movistar/i.test(n)?'mov':/orange/i.test(n)?'ora':/youtube/i.test(n)?'yt':/^tv3$|3cat/i.test(n)?'tv3':/rtve|^tve$|la 1/i.test(n)?'rtve':'';
+  const logo={dazn:'dazn',mov:'movistar',ora:'orange',yt:'youtube',tv3:'3cat',rtve:'rtve'};
+  return`<span class="tvs" title="On veure-ho a Espanya">${l.map(n=>{const c=cls(n);return logo[c]?`<span class="tv ${c}" title="${esc(n)}"><img src="logos/${logo[c]}.${/^(tv3|rtve)$/.test(c)?'png':'svg'}" alt="${esc(n)}"></span>`:`<span class="tv txt">${esc(n)}</span>`}).join('')}</span>`;
 }
 function matchRow(e,cmp){
   const l=e.home?['FC Barcelona',e.opp.name]:[e.opp.name,'FC Barcelona'],li=e.home?[TEAM,e.opp.id]:[e.opp.id,TEAM];
