@@ -1429,13 +1429,14 @@ function histHtml(){
   return`${H}Rècords de la història del club${Z}
    <div class="hcols"><div><div class="hct">Més partits amb el Barça</div>${histBars(hApps)}<div class="hnt">Xifres finals: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div>
    <div><div class="hct">Màxims golejadors de la història</div>${histBars(hGoals)}<div class="hnt">Xifres finals de competicions oficials: cap d'aquests jugadors continua al club. Font: Wikipedia.</div></div></div>
+   ${squadCareerHtml()}
    ${H}El Barça des de ${esc(sLab(ss[ss.length-1]||''))} · totes les competicions${Z}${recTiles(all)}
    <div class="hst"><div class="hr hh"><span>Temporada</span><span>PJ</span><span>V</span><span>E</span><span>D</span><span>GF</span><span>GC</span><span>% V</span><span>Penals xiulats</span><span>Marcats</span><span>Fallats</span><span>En contra</span></div>${rows.map(({s,r,x,m,f,c})=>`<div class="hr"><span>${esc(sLab(s))}</span><span>${r.pj}</span><span>${r.v}</span><span>${r.e}</span><span>${r.d}</span><span>${r.gf}</span><span>${r.gc}</span><span>${r.pj?Math.round(r.v/r.pj*100)+'%':'–'}</span><span>${x||'–'}</span><span>${x?m+' ('+Math.round(m/x*100)+'%)':'–'}</span><span>${x?f:'–'}</span><span>${c==null?'–':c}</span></div>`).join('')}</div>
 `;
 }
 /* --- Equip --- */
 /* Plantilla actual · amb el Barça (a la pàgina d'Equip): carrera de cada jugador i penals de la temporada */
-function squadCareerHtml(){
+function squadCareerHtml(part){   /* part: 'pen' = penals de la temporada (Equip); sense paràmetre = carrera de la plantilla (Històrics) */
   const D=ST.data;if(!D)return'';
   const H='<div class="sth" style="margin-top:22px">',Z='</div>';
   const cs0=D.seasons[0],fmG=q=>Object.values((q.s&&q.s[cs0])||{}).reduce((t,c)=>t+((((c.v||{}).goals||[0])[0])||0),0);
@@ -1447,9 +1448,10 @@ function squadCareerHtml(){
   const top=k=>cur.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,5).map(x=>[x.n,x[k]]);
   const col=(t,l)=>l.length?`<div><div class="hct">${t}</div>${histBars(l)}</div>`:'';
   const pen=S.pen&&S.goalsOk?S.pen:null,pb=pen?Object.entries(pen.by).map(([id,o])=>({n:(S.roster.find(p=>p.id===id)||{}).name||'?',...o})).sort((a,b)=>b.t-a.t):[];
-  return`${cur.length?`${H}Plantilla actual · amb el Barça${Z}<div class="hcols h3">${col('Partits',top('a'))}${col('Gols',top('g'))}${col('Assistències',top('as'))}</div><div class="hnt">${CAR?'Competicions oficials des que van arribar al club (ESPN, partit a partit).':'Totes les competicions des que van arribar al club (FotMob).'}</div>`:''}
-   ${pen?`${H}Penals · temporada ${esc(sLab(D.seasons[0]))}${Z}<div class="stt"><div><small>Llençats</small><b>${pen.t}</b><em>&nbsp;</em></div><div><small>Marcats</small><b>${pen.s}</b><em>&nbsp;</em></div><div><small>% d'encert</small><b>${pen.t?Math.round(pen.s/pen.t*100)+'%':'–'}</b><em>&nbsp;</em></div><div><small>Fallats o aturats</small><b>${pen.t-pen.s}</b><em>&nbsp;</em></div></div>
+  const carPart=`${cur.length?`${H}Plantilla actual · amb el Barça${Z}<div class="hcols h3">${col('Partits',top('a'))}${col('Gols',top('g'))}${col('Assistències',top('as'))}</div><div class="hnt">${CAR?'Competicions oficials des que van arribar al club (ESPN, partit a partit).':'Totes les competicions des que van arribar al club (FotMob).'}</div>`:''}`;
+  const penPart=`${pen?`${H}Penals · temporada ${esc(sLab(D.seasons[0]))}${Z}<div class="stt"><div><small>Llençats</small><b>${pen.t}</b><em>&nbsp;</em></div><div><small>Marcats</small><b>${pen.s}</b><em>&nbsp;</em></div><div><small>% d'encert</small><b>${pen.t?Math.round(pen.s/pen.t*100)+'%':'–'}</b><em>&nbsp;</em></div><div><small>Fallats o aturats</small><b>${pen.t-pen.s}</b><em>&nbsp;</em></div></div>
    ${pb.length?`<div class="hct" style="margin-top:12px">Llançadors</div>${pb.map(x=>`<div class="hpl"><span>${esc(x.n)}</span><b>${x.s}/${x.t}</b><span>${Math.round(x.s/x.t*100)}%</span></div>`).join('')}`:''}<div class="hnt">Dels partits oficials d'aquesta temporada (ESPN).</div>`:''}`;
+  return part==='pen'?penPart:carPart;
 }
 const TD=[ /* clau, etiqueta, grup, decimals, subtítol: t = total, a = % d'encert */
  ['goals_team_match','Gols per partit','Atac',1,'t'],['expected_goals_team','xG (gols esperats)','Atac',1],['ontarget_scoring_att_team','Xuts a porteria per partit','Atac',1],['big_chance_team','Ocasions clares','Atac',0],['big_chance_missed_team','Ocasions clares errades','Atac',0],
@@ -1537,7 +1539,7 @@ function stTeamHtml(){
       return`<tr data-s="${s}" data-c="${c}" class="stcmp"><td class="pn">${s} · ${esc(cName(c))}</td><td>${r.pj??'–'}</td><td>${r.pj?`${r.v}-${r.e}-${r.d}`:'–'}</td>${key.map((k,i)=>`<td>${tm[k]?nf(tm[k][0],dd[i]):'–'}</td>`).join('')}</tr>`}).join('')+`</tbody></table></div><div class="legend" style="margin-top:10px"><span>Toca una fila per veure'n tot el detall.</span></div>`;
   }
   h+=leadersHtml();
-  h+=squadCareerHtml();
+  h+=squadCareerHtml('pen');
   h+=heatHtml(Object.values(D.players),pairs,'hmTeam',"Mapa de calor de l'equip");
   return h;
 }
