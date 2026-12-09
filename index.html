@@ -2115,12 +2115,13 @@ function openPlayer(id){
   fillPlayerVideos(p.jersey);
 }
 
-function vidBlock(m){
+function vidBlock(m,part){   /* part: 'links' = botons de resum i gols; 'vids' = vídeos del partit; sense paràmetre = tot */
   if(m.state==='pre')return'';
   const q=matchQuery(m),mv=matchVideos(m);
-  return`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 8px">Vídeos del partit</div>
-   ${mv.length?`<div class="vgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${mv.map(vidCard).join('')}</div>`:''}
-   <div class="vlink"><a class="btn" href="${ytq(q+' highlights resum')}" target="_blank" rel="noopener noreferrer">▶ Resum a YouTube</a><a class="btn" href="${ytq(q+' goals gols')}" target="_blank" rel="noopener noreferrer">⚽ Gols a YouTube</a>${m.comp==='LaLiga'?`<a class="btn" href="${ytq('LALIGA EA SPORTS resumen Barcelona '+m.opp.name+' '+m.date.getFullYear())}" target="_blank" rel="noopener noreferrer">Resum LALIGA ↗</a>`:''}</div>`;
+  const vids=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 8px">Vídeos del partit</div>
+   ${mv.length?`<div class="vgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${mv.map(vidCard).join('')}</div>`:''}`;
+  const links=`<div class="vlink"><a class="btn" href="${ytq(q+' highlights resum')}" target="_blank" rel="noopener noreferrer">▶ Resum a YouTube</a><a class="btn" href="${ytq(q+' goals gols')}" target="_blank" rel="noopener noreferrer">⚽ Gols a YouTube</a>${m.comp==='LaLiga'?`<a class="btn" href="${ytq('LALIGA EA SPORTS resumen Barcelona '+m.opp.name+' '+m.date.getFullYear())}" target="_blank" rel="noopener noreferrer">Resum LALIGA ↗</a>`:''}</div>`;
+  return part==='links'?links:part==='vids'?vids:vids+links;
 }
 async function openMatch(id){
   const m=S.all.find(e=>e.id===id);if(!m)return;
@@ -2147,7 +2148,7 @@ async function openMatch(id){
       h+=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:20px 0 4px">Estadístiques (FC Barcelona · rival)</div>`+defs.map(([k,n])=>{const x=typeof n==='function'?n(a):gv(a,n),y=typeof n==='function'?n(b):gv(b,n),t=(x+y)||1;
         return`<div class="sb"><span class="v">${x}</span><div><div class="c">${k}</div><div class="bars"><i style="width:${x/t*100}%"></i><i style="width:${y/t*100}%"></i></div></div><span class="v">${y}</span></div>`}).join('');
     }
-    h=vidBlock(m)+h;
+    h=vidBlock(m,'links')+h+vidBlock(m,'vids');   /* ordre: resultat, resum i gols, fets, estadístiques, vídeos */
     $('#mdet').innerHTML=h||'<div class="empty">Detall no disponible per a aquest partit.</div>';
   }catch(e){$('#mdet').innerHTML='<div class="empty">No s\'ha pogut carregar el detall ara mateix.</div>'}
 }
