@@ -13,7 +13,7 @@ input,select,button{background:var(--card);color:var(--tx);border:1px solid var(
 #err{color:#ff8a8a;margin:8px 0}
 </style></head><body>
 <h1>Visites de la web</h1><div class="mu">Privat. Sense galetes ni IP: només sumes per dia.</div>
-<div class="top"><input id="k" type="password" placeholder="Clau" autocomplete="current-password"><select id="d"><option value="7">7 dies</option><option value="30" selected>30 dies</option><option value="90">90 dies</option></select><button id="go">Veure</button></div>
+<form class="top" id="f" action="#" method="post"><input type="text" name="username" value="panell" autocomplete="username" style="position:absolute;left:-9999px;width:1px;opacity:0" tabindex="-1" aria-hidden="true"><input id="k" name="password" type="password" placeholder="Clau" autocomplete="current-password"><select id="d"><option value="7">7 dies</option><option value="30" selected>30 dies</option><option value="90">90 dies</option></select><button id="go" type="submit">Veure</button></form>
 <div id="err"></div><div id="out"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -25,7 +25,7 @@ async function load(){
   const key=$('#k').value;if(!key)return;$('#err').textContent='';
   const r=await fetch('/api/stats?d='+$('#d').value,{headers:{'x-key':key}});
   if(!r.ok){$('#err').textContent=r.status===401?'Clau incorrecta.':'No s\'han pogut carregar les dades.';return}
-  sessionStorage.setItem('k',key);const a=await r.json();
+  sessionStorage.setItem('k',key);try{if(window.PasswordCredential)await navigator.credentials.store(new PasswordCredential({id:'panell',password:key,name:'Visites FC Barcelona'}))}catch(_){}const a=await r.json();
   const loads=Object.values(sum(a,'device')).reduce((x,y)=>x+y,0),views=a.reduce((x,y)=>x+y.v,0),uv=a.reduce((x,y)=>x+y.u,0),mx=Math.max(1,...a.map(x=>x.u));
   const tab=sum(a,'tab');delete tab.prova,city=sum(a,'city'),cty=sum(a,'country'),dev=sum(a,'device'),mode=sum(a,'mode');
   const tn=new Intl.DisplayNames(['ca'],{type:'region'});
@@ -34,6 +34,6 @@ async function load(){
   <div class="g"><div class="c"><h2>Seccions més vistes</h2>${llista(tab,k=>L[k]||k.replace(':',' · '))}</div><div class="c"><h2>Ciutats</h2>${llista(city)}</div><div class="c"><h2>Països</h2>${llista(cty,k=>{try{return tn.of(k)}catch(_){return k}})}</div><div class="c"><h2>Dispositiu</h2>${llista(dev)}</div><div class="c"><h2>Com l'obren</h2>${llista(mode)}</div></div>
   <p class="mu">«Visitants» suma els visitants únics de cada dia: qui torna un altre dia compta de nou. Els visitants únics es calculen amb un hash diari que no es pot desfer.</p>`;
 }
-$('#go').onclick=load;$('#k').addEventListener('keydown',e=>{if(e.key==='Enter')load()});$('#d').onchange=load;
+$('#f').addEventListener('submit',e=>{e.preventDefault();load()});$('#d').onchange=load;
 const s=sessionStorage.getItem('k');if(s){$('#k').value=s;load()}
 </script></body></html>
