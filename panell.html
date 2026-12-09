@@ -18,7 +18,7 @@ input,select,button{background:var(--card);color:var(--tx);border:1px solid var(
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=n=>n.toLocaleString('ca-ES');
-const L={resum:'Resum',partits:'Partits',classificacio:'Classificació',plantilla:'Plantilla',estadistiques:'Estadístiques',videos:'Vídeos',podcasts:'Podcasts',mercat:'Mercat',noticies:'Notícies'};
+const L={resum:'Resum',partits:'Partits',classificacio:'Classificació',plantilla:'Plantilla',estadistiques:'Estadístiques',videos:'Vídeos',podcasts:'Podcasts',mercat:'Mercat',noticies:'Notícies','estadistiques:team':'Estadístiques · Equip','estadistiques:players':'Estadístiques · Jugadors','estadistiques:hist':'Estadístiques · Històrics'};
 function llista(o,lab){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10),m=e[0]?e[0][1]:1;return e.length?e.map(([k,v])=>`<div class="r"><i style="width:${v/m*100}%"></i><span>${esc(lab?lab(k):k)}</span><span>${N(v)}</span></div>`).join(''):'<div class="mu">Sense dades</div>'}
 function sum(a,f){const o={};a.forEach(x=>{for(const[k,v]of Object.entries(x[f]))o[k]=(o[k]||0)+v});return o}
 async function load(){
@@ -27,7 +27,7 @@ async function load(){
   if(!r.ok){$('#err').textContent=r.status===401?'Clau incorrecta.':'No s\'han pogut carregar les dades.';return}
   sessionStorage.setItem('k',key);const a=await r.json();
   const loads=Object.values(sum(a,'device')).reduce((x,y)=>x+y,0),views=a.reduce((x,y)=>x+y.v,0),uv=a.reduce((x,y)=>x+y.u,0),mx=Math.max(1,...a.map(x=>x.u));
-  const tab=sum(a,'tab'),city=sum(a,'city'),cty=sum(a,'country'),dev=sum(a,'device'),mode=sum(a,'mode');
+  const tab=sum(a,'tab');delete tab.prova,city=sum(a,'city'),cty=sum(a,'country'),dev=sum(a,'device'),mode=sum(a,'mode');
   const tn=new Intl.DisplayNames(['ca'],{type:'region'});
   $('#out').innerHTML=`<div class="tiles"><div class="t"><span class="mu">Visitants (suma de dies)</span><b>${N(uv)}</b></div><div class="t"><span class="mu">Entrades a la web</span><b>${N(loads)}</b></div><div class="t"><span class="mu">Pantalles vistes</span><b>${N(views)}</b></div><div class="t"><span class="mu">Avui</span><b>${N(a[a.length-1].u)}</b></div></div>
   <div class="c"><h2>Visitants per dia</h2><div id="ch">${a.map(x=>`<div style="height:${x.u/mx*100}%" title="${x.d}: ${x.u}"></div>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between"><span>${a[0].d}</span><span>${a[a.length-1].d}</span></div></div>
