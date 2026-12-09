@@ -1392,7 +1392,7 @@ async function _ensStats(){
   ST.loading=false;
   if(!j){$('#stBody').innerHTML='<div class="empty">Estadístiques no disponibles ara mateix. Torna-ho a provar d\'aquí una estona.</div>';return}
   for(const id in j.players)j.players[id].n=dispName(j.players[id].n);
-  ST.data=j;ST.season=j.seasons[0];stLive();renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze();if(S.all.length&&typeof renderHero==='function')renderHero()}
+  ST.data=j;ST.season=j.seasons[0];espnTeamMerge();stLive();renderStatsPage();if(S.roster.length){renderStats();if(typeof renderOnze==='function')renderOnze();if(S.all.length&&typeof renderHero==='function')renderHero()}
 }
 const sLab=s=>s==='all'?'Totes les temporades':s;
 const cName=c=>(ST.data.comps.find(x=>x.code===c)||{}).name||c;
@@ -1465,6 +1465,26 @@ const TD=[ /* clau, etiqueta, grup, decimals, subtítol: t = total, a = % d'ence
  ['interception_team','Intercepcions per partit','Defensa',1,'t'],['total_tackle_team','Entrades per partit','Defensa',1,'t'],['effective_clearance_team','Rebutjos per partit','Defensa',1,'t'],['poss_won_att_3rd_team','Recup. al camp rival per partit','Defensa',1,'t'],['saves_team','Aturades per partit','Defensa',1,'t'],['_set_piece_goals_conceded_team','Gols encaixats de pilota aturada','Defensa',0],
  ['fk_foul_lost_team','Faltes per partit','Disciplina',1,'f'],['total_yel_card_team','Targetes grogues','Disciplina',0],['total_red_card_team','Targetes vermelles','Disciplina',0]];
 const ord=n=>n+(n===1?'r':n===2?'n':n===3?'r':n===4?'t':'è');   /* ordinals en català: 1r, 2n, 3r, 4t, 5è… */
+/* FotMob va deixar de respondre a l'Action (1/12/2026): la temporada en curs es refà amb ESPN, partit a partit (carrera.json → team).
+   Resultats, gols, possessió, xuts, passades, córners, entrades, faltes i targetes venen d'ESPN; posicions als rànquings, xG i ocasions clares es queden com les va deixar FotMob. */
+function espnTeamMerge(){
+  const D=ST.data,T=S.carTeam;if(!D||!T)return;
+  const s=D.seasons[0],E=T[String(parseInt(s))];if(!E)return;
+  const CM={liga:'esp.1',ucl:'uefa.champions',copa:'esp.copa_del_rey',super:'esp.super_cup',uel:'uefa.europa'};
+  D.rec=D.rec||{};D.rec[s]=D.rec[s]||{};D.team[s]=D.team[s]||{};
+  let any=false;
+  for(const c in CM){const o=E[CM[c]];if(!o||!o.pj)continue;any=true;
+    D.rec[s][c]={pj:o.pj,v:o.v,e:o.e,d:o.d,gf:o.gf,gc:o.gc};
+    const tm=D.team[s][c]=D.team[s][c]||{},b=o.bx||{},n=o.nb||o.pj,av=k=>(b[k]||0)/n,pc=(a,t)=>b[t]?b[a]/b[t]*100:0;
+    const put=(k,v,sv)=>{const old=tm[k]||[];tm[k]=[v,sv,old[2]??null,old[3]??null,o.pj]};
+    put('goals_team_match',o.gf/o.pj,o.gf);put('goals_conceded_team_match',o.gc/o.pj,o.gc);put('clean_sheet_team',o.cs,0);
+    if(n){put('possession_percentage_team',av('possessionPct'),0);put('ontarget_scoring_att_team',av('shotsOnTarget'),0);
+      put('accurate_pass_team',av('accuratePasses'),pc('accuratePasses','totalPasses'));put('accurate_long_balls_team',av('accurateLongBalls'),pc('accurateLongBalls','totalLongBalls'));put('accurate_cross_team',av('accurateCrosses'),pc('accurateCrosses','totalCrosses'));
+      put('corner_taken_team',b.wonCorners||0,0);put('interception_team',av('interceptions'),b.interceptions||0);put('total_tackle_team',av('effectiveTackles'),b.effectiveTackles||0);
+      put('effective_clearance_team',av('effectiveClearance'),b.effectiveClearance||0);put('saves_team',av('saves'),b.saves||0);
+      put('total_yel_card_team',b.yellowCards||0,0);put('total_red_card_team',b.redCards||0,0)}}
+  ST.espnTeam=any;
+}
 function recSum(pairs){const r={pj:0,v:0,e:0,d:0,gf:0,gc:0};for(const [s,c] of pairs){const x=((ST.data.rec||{})[s]||{})[c];if(x)for(const k in r)r[k]+=x[k]}return r}
 function recTiles(r){
   if(!r.pj)return'<div class="empty">Sense partits jugats.</div>';
@@ -1512,7 +1532,7 @@ function teamTiles(tm,ranked){
       const E=sub==='p'||sub==='f'?espnSel():null;   /* ESPN: més al dia que FotMob */
       if(E&&sub==='p'){const x=E.s+E.m+E.sv;bv=`<b style="font-size:24px;white-space:nowrap">${x} - ${E.s} - ${x?nf(E.s/x*100,0)+'%':'–'}</b>`}
       if(E&&sub==='f'&&E.nf){bv=`<b style="font-size:24px;white-space:nowrap">${nf(E.fo/E.nf,1)} - ${nf(E.fc/E.nf,1)}</b>`;sb2='A favor - En contra'}
-      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small>${bv}<em>${sb2||'&nbsp;'}</em>${ranked?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+pcT+'</div>';
+      return`<div${ranked?` title="Posició al rànquing de ${n} equips de la competició"`:''}><small>${lab}</small>${bv}<em>${sb2||'&nbsp;'}</em>${ranked&&rk!=null?`<div class="rk"><i style="width:${(n-rk+1)/n*100}%"></i></div><div class="rt">${ord(rk)} de ${n}</div>`:multiRank(rl)}</div>`}).join('')+pcT+'</div>';
   }
   return h;
 }
@@ -1550,6 +1570,7 @@ function stTeamHtml(){
       const tm=(D.team[s]||{})[c]||{},r=((D.rec||{})[s]||{})[c]||{};
       return`<tr data-s="${s}" data-c="${c}" class="stcmp"><td class="pn">${s} · ${esc(cName(c))}</td><td>${r.pj??'–'}</td><td>${r.pj?`${r.v}-${r.e}-${r.d}`:'–'}</td>${key.map((k,i)=>`<td>${tm[k]?nf(tm[k][0],dd[i]):'–'}</td>`).join('')}</tr>`}).join('')+`</tbody></table></div><div class="legend" style="margin-top:10px"><span>Toca una fila per veure'n tot el detall.</span></div>`;
   }
+  if(ST.espnTeam&&pairs.some(([s])=>s===D.seasons[0]))h+=`<div class="hnt" style="margin-top:14px">Temporada ${esc(sLab(D.seasons[0]))}: resultats, gols, possessió, xuts, passades, córners, entrades, faltes, targetes i penals d'ESPN, partit a partit (s'actualitza sol). Les posicions als rànquings, l'xG, les ocasions clares i els líders de jugador són d'FotMob, que no respon des de l'${esc(new Date(D.generated).toLocaleDateString('ca-ES',{day:'numeric',month:'long'}))}.</div>`;
   h+=leadersHtml();
   h+=squadCareerHtml('pen');
   h+=heatHtml(Object.values(D.players),pairs,'hmTeam',"Mapa de calor de l'equip");
@@ -2189,7 +2210,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
 if(jm){let n=0;const t=setInterval(()=>{const p=(S.roster||[]).find(x=>String(x.jersey)===jm[1]);if(p){clearInterval(t);show('plantilla');openPlayer(p.id);history.replaceState(null,'',location.origin+'/#plantilla')}else if(++n>80)clearInterval(t)},400)}}
 const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','mercat','noticies'].includes(h))show(h);
 loadMatches();loadNews();loadVideos();ensureStats();
-getJson('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/carrera.json?t='+Math.floor(Date.now()/36e5)).then(j=>{S.car=j.players||{};S.carPens=j.pens_full?j.pens:null;if(typeof renderStatsPage==='function'&&ST.mode==='hist'&&$('#stBody')&&$('#stBody').innerHTML)renderStatsPage()}).catch(()=>{});
+getJson('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/carrera.json?t='+Math.floor(Date.now()/3e5)).then(j=>{S.car=j.players||{};S.carPens=j.pens_full?j.pens:null;S.carTeam=j.team||null;espnTeamMerge();if(typeof renderStatsPage==='function'&&ST.data&&$('#stBody')&&$('#stBody').innerHTML)renderStatsPage()}).catch(()=>{});
 /* --- Comparteix: botó discret als quadres (Web Share al mòbil; al PC copia el text i l'enllaç) --- */
 const SHR_ICO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const shrBtn=(c='')=>`<button type="button" class="shr ${c}" aria-label="Comparteix" title="Comparteix">${SHR_ICO}</button>`;

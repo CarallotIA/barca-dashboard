@@ -39,6 +39,10 @@ def season_now():
     return n.year if n.month >= 7 else n.year - 1
 
 
+BX = ("possessionPct", "totalShots", "shotsOnTarget", "wonCorners", "accuratePasses", "totalPasses", "accurateCrosses", "totalCrosses",
+      "accurateLongBalls", "totalLongBalls", "effectiveTackles", "interceptions", "effectiveClearance", "saves", "yellowCards", "redCards")
+
+
 def read_match(slug, ev_id):
     d = get(f"{API}/{slug}/summary?event={ev_id}")
     if not d:
@@ -92,7 +96,24 @@ def read_match(slug, ev_id):
                     fo = v
     if fc < 0 or fo < 0:
         fc = fo = -1
-    return {"g": g, "a": a, "p": apps, "n": names, "pf": pf, "pc": pc, "fc": fc, "fo": fo}
+    sc, bx = None, {}      # marcador (gols del Barça, gols del rival) i estadístiques d'equip del Barça (boxscore)
+    for cp in ((d.get("header") or {}).get("competitions") or [{}])[0].get("competitors") or []:
+        try:
+            v = int(cp.get("score"))
+        except Exception:
+            sc = None
+            break
+        sc = sc or [0, 0]
+        sc[0 if str((cp.get("team") or {}).get("id")) == TEAM else 1] = v
+    for t in (d.get("boxscore") or {}).get("teams") or []:
+        if str((t.get("team") or {}).get("id")) == TEAM:
+            for st in t.get("statistics") or []:
+                if st.get("name") in BX:
+                    try:
+                        bx[st["name"]] = float(st.get("displayValue"))
+                    except Exception:
+                        pass
+    return {"g": g, "a": a, "p": apps, "n": names, "pf": pf, "pc": pc, "fc": fc, "fo": fo, "sc": sc, "bx": bx}
 
 
 def main():
@@ -113,6 +134,8 @@ def main():
                     todo.append((slug, e["id"], season, (e.get("date") or "")[:10]))
     print(f"{len(cache)} partits desats · {len(todo)} de nous")
     old = [(m.get("c"), k, m.get("s"), m.get("d")) for k, m in cache.items() if not k.startswith("_") and (len(m.get("pc") or []) < 3 or "fc" not in m) and m.get("c")]   # desats abans de llegir els penals
+    old += [(m.get("c"), k, m.get("s"), m.get("d")) for k, m in cache.items()
+            if not k.startswith("_") and m.get("s") == season_now() and "bx" not in m and m.get("c") and (m.get("c"), k, m.get("s"), m.get("d")) not in old]   # temporada en curs: marcador i estadístiques d'equip (ESPN)
     pending = max(0, len(todo) - MAX_NEW)      # la primera vegada hi ha molts partits: es fan per tandes i carrera.json no es publica fins que n'hi ha cap de pendent
     todo = (todo + old)[:MAX_NEW]       # primer els nous; després, els antics que encara no tenen els penals
     with ThreadPoolExecutor(6) as ex:
@@ -149,10 +172,22 @@ def main():
             o["s"] += m["pf"][0]; o["m"] += m["pf"][1]; o["sv"] += m["pf"][2]; o["cs"] += m["pc"][0]; o["cm"] += m["pc"][1]; o["cv"] += m["pc"][2]
             if m["fc"] >= 0:      # faltes: comeses pel Barça (en contra) i pels rivals (a favor), amb el nombre de partits amb dada
                 o["fc"] += m["fc"]; o["fo"] += m["fo"]; o["nf"] += 1
+    team = {}      # temporada → competició → resultats i estadístiques d'equip del Barça (només partits amb marcador)
+    for k, m in cache.items():
+        if k.startswith("_") or not m.get("sc") or "bx" not in m:
+            continue
+        o = team.setdefault(str(m["s"]), {}).setdefault(m["c"], {"pj": 0, "v": 0, "e": 0, "d": 0, "gf": 0, "gc": 0, "cs": 0, "nb": 0, "bx": {}})
+        gf, gc = m["sc"]
+        o["pj"] += 1; o["gf"] += gf; o["gc"] += gc; o["cs"] += 1 if gc == 0 else 0
+        o["v" if gf > gc else "d" if gf < gc else "e"] += 1
+        if m["bx"]:
+            o["nb"] += 1
+            for n, v in m["bx"].items():
+                o["bx"][n] = round(o["bx"].get(n, 0) + v, 2)
     for q in players.values():
         for s in q["s"].values():
             q["g"] += s["g"]; q["a"] += s["a"]; q["as"] += s["as"]
-    out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "first": FIRST, "pens": pens, "pens_full": old_left == 0, "players": players}
+    out = {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "first": FIRST, "pens": pens, "pens_full": old_left == 0, "team": team, "players": players}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{len(players)} jugadors · {len(cache)} partits")
