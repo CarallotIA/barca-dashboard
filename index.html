@@ -1782,7 +1782,7 @@ async function openStatPlayerByName(name){
   if(pid){closeModal();openStatPlayer(pid,D.seasons[0],'all')}
 }
 const spFix=()=>{const p=ST.data.players[ST.p.id];if(ST.p.comp!=='all'&&!(ST.p.season==='all'?Object.values(p.s).some(x=>x[ST.p.comp]):(p.s[ST.p.season]||{})[ST.p.comp]))ST.p.comp='all';$('#spBody').innerHTML=statPlayerHtml();drawHeat()};
-$('#stFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){ST.comp=b.dataset.c}else if(b.dataset.m){ST.mode=b.dataset.m}renderStatsPage()});
+$('#stFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){ST.comp=b.dataset.c}else if(b.dataset.m){ST.mode=b.dataset.m;track('estadistiques:'+ST.mode)}renderStatsPage()});
 $('#stFilters').addEventListener('change',e=>{if(e.target.id==='stSeason'){ST.season=e.target.value;renderStatsPage()}});
 $('#stBody').addEventListener('click',e=>{
   const th=e.target.closest('th[data-k]');if(th){if(ST.sort===th.dataset.k)ST.dir=-ST.dir;else{ST.sort=th.dataset.k;ST.dir=-1}renderStatsPage();return}
@@ -2177,7 +2177,19 @@ async function openMatch(id){
 }
 
 /* ======== Navegació i filtres ======== */
+/* Comptador de visites propi, anònim (api/v.js): sense galetes ni IP. Ho veu només el propietari a /panell.html. Afegeix ?nostats a l'adreça per excloure aquest navegador. */
+const TR={sent:0};
+function track(t,k){
+  try{
+    if(/[?&]nostats/.test(location.search))localStorage.setItem('nostats','1');
+    if(localStorage.getItem('nostats')||location.hostname==='localhost')return;
+    TR.sent=1;
+    const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+    navigator.sendBeacon('/api/v',new Blob([JSON.stringify({t,k:k||'p',s:sa?1:0})],{type:'application/json'}));
+  }catch(e){}
+}
 function show(v){
+  track(v,TR.sent?'p':'load');
   S.view=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
@@ -2211,6 +2223,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now(
 {const jm=(location.hash||'').match(/^#jugador=(\d+)$/)||location.pathname.match(/^\/j\/(\d+)/);
 if(jm){let n=0;const t=setInterval(()=>{const p=(S.roster||[]).find(x=>String(x.jersey)===jm[1]);if(p){clearInterval(t);show('plantilla');openPlayer(p.id);history.replaceState(null,'',location.origin+'/#plantilla')}else if(++n>80)clearInterval(t)},400)}}
 const h=(location.hash||'').slice(1);if(['resum','partits','classificacio','plantilla','estadistiques','videos','podcasts','mercat','noticies'].includes(h))show(h);
+if(!TR.sent)track(S.view||'resum','load');
 loadMatches();loadNews();loadVideos();ensureStats();
 getJson('https://raw.githubusercontent.com/CarallotIA/barca-dashboard/data/carrera.json?t='+Math.floor(Date.now()/3e5)).then(j=>{S.car=j.players||{};S.carPens=j.pens_full?j.pens:null;S.carTeam=j.team||null;espnTeamMerge();if(typeof renderStatsPage==='function'&&ST.data&&$('#stBody')&&$('#stBody').innerHTML)renderStatsPage()}).catch(()=>{});
 /* --- Comparteix: botó discret als quadres (Web Share al mòbil; al PC copia el text i l'enllaç) --- */

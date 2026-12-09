@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Visites · FC Barcelona</title>
+<style>
+:root{--bg:#0b1020;--card:#141b30;--line:#26304d;--tx:#e9edf8;--mu:#8e9ab8;--ac:#a50044;--bl:#3b6fd4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px;max-width:980px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}.mu{color:var(--mu);font-size:13px}.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 16px}
+input,select,button{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}button{cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.t,.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.t b{display:block;font-size:26px;font-weight:600}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:12px}.c h2{font-size:13px;color:var(--mu);font-weight:500;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.r{position:relative;display:flex;justify-content:space-between;padding:4px 8px;margin:2px 0;font-size:14px;border-radius:6px;overflow:hidden}.r i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);opacity:.28;z-index:0}.r span{position:relative;z-index:1}
+#ch{display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:6px}#ch div{flex:1;background:var(--bl);min-height:2px;border-radius:2px 2px 0 0;position:relative}
+#err{color:#ff8a8a;margin:8px 0}
+</style></head><body>
+<h1>Visites de la web</h1><div class="mu">Privat. Sense galetes ni IP: només sumes per dia.</div>
+<div class="top"><input id="k" type="password" placeholder="Clau" autocomplete="current-password"><select id="d"><option value="7">7 dies</option><option value="30" selected>30 dies</option><option value="90">90 dies</option></select><button id="go">Veure</button></div>
+<div id="err"></div><div id="out"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=n=>n.toLocaleString('ca-ES');
+const L={resum:'Resum',partits:'Partits',classificacio:'Classificació',plantilla:'Plantilla',estadistiques:'Estadístiques',videos:'Vídeos',podcasts:'Podcasts',mercat:'Mercat',noticies:'Notícies'};
+function top(o,lab){const e=Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10),m=e[0]?e[0][1]:1;return e.length?e.map(([k,v])=>`<div class="r"><i style="width:${v/m*100}%"></i><span>${esc(lab?lab(k):k)}</span><span>${N(v)}</span></div>`).join(''):'<div class="mu">Sense dades</div>'}
+function sum(a,f){const o={};a.forEach(x=>{for(const[k,v]of Object.entries(x[f]))o[k]=(o[k]||0)+v});return o}
+async function load(){
+  const key=$('#k').value;if(!key)return;$('#err').textContent='';
+  const r=await fetch('/api/stats?d='+$('#d').value,{headers:{'x-key':key}});
+  if(!r.ok){$('#err').textContent=r.status===401?'Clau incorrecta.':'No s\'han pogut carregar les dades.';return}
+  sessionStorage.setItem('k',key);const a=await r.json();
+  const loads=Object.values(sum(a,'device')).reduce((x,y)=>x+y,0),views=a.reduce((x,y)=>x+y.v,0),uv=a.reduce((x,y)=>x+y.u,0),mx=Math.max(1,...a.map(x=>x.u));
+  const tab=sum(a,'tab'),city=sum(a,'city'),cty=sum(a,'country'),dev=sum(a,'device'),mode=sum(a,'mode');
+  const tn=new Intl.DisplayNames(['ca'],{type:'region'});
+  $('#out').innerHTML=`<div class="tiles"><div class="t"><span class="mu">Visitants (suma de dies)</span><b>${N(uv)}</b></div><div class="t"><span class="mu">Entrades a la web</span><b>${N(loads)}</b></div><div class="t"><span class="mu">Pantalles vistes</span><b>${N(views)}</b></div><div class="t"><span class="mu">Avui</span><b>${N(a[a.length-1].u)}</b></div></div>
+  <div class="c"><h2>Visitants per dia</h2><div id="ch">${a.map(x=>`<div style="height:${x.u/mx*100}%" title="${x.d}: ${x.u}"></div>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between"><span>${a[0].d}</span><span>${a[a.length-1].d}</span></div></div>
+  <div class="g"><div class="c"><h2>Seccions més vistes</h2>${top(tab,k=>L[k]||k.replace(':',' · '))}</div><div class="c"><h2>Ciutats</h2>${top(city)}</div><div class="c"><h2>Països</h2>${top(cty,k=>{try{return tn.of(k)}catch(_){return k}})}</div><div class="c"><h2>Dispositiu</h2>${top(dev)}</div><div class="c"><h2>Com l'obren</h2>${top(mode)}</div></div>
+  <p class="mu">«Visitants» suma els visitants únics de cada dia: qui torna un altre dia compta de nou. Els visitants únics es calculen amb un hash diari que no es pot desfer.</p>`;
+}
+$('#go').onclick=load;$('#k').addEventListener('keydown',e=>{if(e.key==='Enter')load()});$('#d').onchange=load;
+const s=sessionStorage.getItem('k');if(s){$('#k').value=s;load()}
+</script></body></html>
