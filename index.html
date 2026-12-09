@@ -1167,6 +1167,7 @@ function renderHero(){
       <div class="tm">${crest(l[1])}${tmName(ln[1])}</div></div>
      ${hm.mode==='next'?nfmHtml(nx):''}
      ${live?'<div class="lev" id="liveEv"></div>':`<div class="cd" id="cd"></div>`}
+     ${live?`<div style="text-align:center;margin:12px 0 4px"><button class="btn" onclick="openMatch('${nx.id}')">📊 Estadístiques del partit →</button></div>`:''}
      <div class="meta2"><div class="ml"><span>📅 ${esc(fmtDayLong(nx.date))}</span><span>🕗 ${esc(fmtTime(nx.date))} (hora de Barcelona)</span></div>
       ${nx.venue?`<div class="ml"><span>🏟 ${esc(nx.venue)}${capOf(nx)?` · aforament ${nf(capOf(nx))}`:''}</span></div>`:''}
       ${fin?'':`<div class="ml">${tvHtml(nx)?`<span>📺 ${tvHtml(nx)}</span>`:''}<span>${radioHtml()}</span></div>`}</div></div><div class="nxr"><div class="nxt" id="nxt">Onze suggerit</div><div class="pitch" id="pitch"></div><div class="legend" id="pitchNote" style="margin-top:8px"></div></div></div><div id="callBox"></div>`;
@@ -1293,9 +1294,9 @@ function renderStandings(){
   const rows=S.sf==='liga'?S.liga:S.ucl;
   if(!rows.length){$('#standings').innerHTML='<div class="empty">Classificació no disponible ara mateix.</div>';return}
   const notes=new Map();
-  $('#standings').innerHTML=`<table><thead><tr><th>#</th><th class="l">Equip</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead><tbody>`+
+  $('#standings').innerHTML=`<table><thead><tr><th>#</th><th class="l">Equip</th><th>Pts</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th></tr></thead><tbody>`+
    rows.map(r=>{const s=r.s;if(r.note)notes.set(r.note.description,r.note.color);
-    return`<tr class="${r.id===TEAM?'me':''}"><td class="pos">${r.note?`<i style="background:${esc(r.note.color)}"></i>`:''}${s.rank}</td><td class="tm l">${crest(r.id)}${esc(r.name)}</td><td>${s.gamesPlayed}</td><td>${s.wins}</td><td>${s.ties}</td><td>${s.losses}</td><td>${s.pointsFor}</td><td>${s.pointsAgainst}</td><td>${s.pointDifferential>0?'+':''}${s.pointDifferential}</td><td class="pts">${s.points}</td></tr>`}).join('')+
+    return`<tr class="${r.id===TEAM?'me':''}"><td class="pos">${r.note?`<i style="background:${esc(r.note.color)}"></i>`:''}${s.rank}</td><td class="tm l">${crest(r.id)}${esc(r.name)}</td><td class="pts">${s.points}</td><td>${s.gamesPlayed}</td><td>${s.wins}</td><td>${s.ties}</td><td>${s.losses}</td><td>${s.pointsFor}</td><td>${s.pointsAgainst}</td><td>${s.pointDifferential>0?'+':''}${s.pointDifferential}</td></tr>`}).join('')+
    `</tbody></table><div class="legend">${[...notes].map(([d,c])=>`<span><i style="background:${esc(c)}"></i>${esc(d)}</span>`).join('')}</div>`;
 }
 function renderCoach(){
