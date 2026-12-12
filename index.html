@@ -906,7 +906,7 @@ const DKEYS={minutes_played:['Minuts','n'],goals:['Gols','n'],assists:['Assistè
 const DORDER=Object.keys(DKEYS);
 function matchBlock(p,noHead){
   const hm=heroMatch();
-  if(hm&&hm.mode==='next')return`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-weight:700;margin:6px 0 8px">Aquest partit <span style="color:var(--mut);letter-spacing:.04em;text-transform:none;font-weight:500">· encara no ha començat</span></div><div class="mfx"><div class="sgrid">${['Gols','Assistències','Minuts'].map(k=>`<div><b>0</b><small>${k}</small></div>`).join('')}</div></div><div style="height:12px"></div>`;
+  if(hm&&hm.mode==='next')return`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-weight:700;margin:6px 0 8px">Aquest partit <span style="color:var(--mut);letter-spacing:.04em;text-transform:none;font-weight:500">· encara no ha començat</span></div><div class="mfx"><div class="sgrid">${(p.pos==='G'?['Gols encaixats','Aturades','Minuts']:['Gols','Assistències','Minuts']).map(k=>`<div><b>0</b><small>${k}</small></div>`).join('')}</div></div><div style="height:12px"></div>`;
   const d=S.dir,pl=d&&d.players&&d.players[String(p.jersey)];if(!pl)return'';
   const cells=[];
   for(const k of DORDER){const s=pl.s[k];if(!s)continue;const [lab,ty]=DKEYS[k];let v=s[1];
@@ -2106,7 +2106,7 @@ function openPlayerSmart(id){const hm=heroMatch();if(hm&&hm.mode==='next')return
 function openPrePlayer(id,nx){
   const p=S.roster.find(x=>x.id===id);if(!p){openPlayer(id);return}
   const t1=nx.home?['FC Barcelona',nx.opp.name]:[nx.opp.name,'FC Barcelona'];
-  const cells=['Gols','Assistències','Minuts'].map(k=>`<div><b>0</b><small>${k}</small></div>`).join('');
+  const cells=(p.pos==='G'?['Gols encaixats','Aturades','Minuts']:['Gols','Assistències','Minuts']).map(k=>`<div><b>0</b><small>${k}</small></div>`).join('');
   openModal(`<div class="pm"><div>${phoHtml(p)}</div><div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
    <h3>${esc(p.name)}</h3><div style="color:var(--mut);font-size:13px;margin-bottom:10px">${esc(t1[0])} – ${esc(t1[1])} · ${esc(fmtDay(nx.date))}</div>
    <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-weight:700;margin:6px 0 8px">Estadístiques del partit <span style="color:var(--mut);letter-spacing:.04em;text-transform:none;font-weight:500">· encara no ha començat</span></div>
