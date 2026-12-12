@@ -2099,7 +2099,18 @@ function pEvents(p){
       if(q.yellowCard)out.push({t:'Yellow Card',min:m});if(q.redCard)out.push({t:'Red Card',min:m})})}
   return out;
 }
-function openPlayerSmart(id){S.dir?openMatchPlayer(id):openPlayer(id)}
+function openPlayerSmart(id){const hm=heroMatch();if(hm&&hm.mode==='next')return openPrePlayer(id,hm.m);S.dir?openMatchPlayer(id):openPlayer(id)}
+/* Partit encara no començat: fitxa del partit proper amb tot a 0 (no es mostren dades de l'anterior) */
+function openPrePlayer(id,nx){
+  const p=S.roster.find(x=>x.id===id);if(!p){openPlayer(id);return}
+  const t1=nx.home?['FC Barcelona',nx.opp.name]:[nx.opp.name,'FC Barcelona'];
+  const cells=['Gols','Assistències','Minuts'].map(k=>`<div><b>0</b><small>${k}</small></div>`).join('');
+  openModal(`<div class="pm"><div>${phoHtml(p)}</div><div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
+   <h3>${esc(p.name)}</h3><div style="color:var(--mut);font-size:13px;margin-bottom:10px">${esc(t1[0])} – ${esc(t1[1])} · ${esc(fmtDay(nx.date))}</div>
+   <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--or);font-weight:700;margin:6px 0 8px">Estadístiques del partit <span style="color:var(--mut);letter-spacing:.04em;text-transform:none;font-weight:500">· encara no ha començat</span></div>
+   <div class="mfx"><div class="sgrid">${cells}</div></div><div style="height:12px"></div>
+   <p style="margin-top:6px"><button class="btn" style="cursor:pointer" onclick="openPlayer('${p.id}')">Fitxa completa del jugador →</button></p></div></div>`);
+}
 function openMatchPlayer(id){
   const p=S.roster.find(x=>x.id===id);if(!p)return;
   const d=S.dir,nx=S.all.find(e=>e.state==='in')||played().slice(-1)[0];if(!d||!nx){openPlayer(id);return}
