@@ -25,7 +25,7 @@ async function load(){
   const key=$('#k').value;if(!key)return;$('#err').textContent='';
   const r=await fetch('/api/stats?d='+$('#d').value,{headers:{'x-key':key}});
   if(!r.ok){$('#err').textContent=r.status===401?'Clau incorrecta.':'No s\'han pogut carregar les dades.';return}
-  sessionStorage.setItem('k',key);try{if(window.PasswordCredential)await navigator.credentials.store(new PasswordCredential({id:'panell',password:key,name:'Visites FC Barcelona'}))}catch(_){}const a=await r.json();
+  localStorage.setItem('k',key);try{if(window.PasswordCredential)await navigator.credentials.store(new PasswordCredential({id:'panell',password:key,name:'Visites FC Barcelona'}))}catch(_){}const a=await r.json();
   const loads=Object.values(sum(a,'device')).reduce((x,y)=>x+y,0),views=a.reduce((x,y)=>x+y.v,0),uv=a.reduce((x,y)=>x+y.u,0),mx=Math.max(1,...a.map(x=>x.u));
   const tab=sum(a,'tab');delete tab.prova,city=sum(a,'city'),cty=sum(a,'country'),dev=sum(a,'device'),mode=sum(a,'mode');
   const tn=new Intl.DisplayNames(['ca'],{type:'region'});
@@ -35,5 +35,5 @@ async function load(){
   <p class="mu">«Visitants» suma els visitants únics de cada dia: qui torna un altre dia compta de nou. Els visitants únics es calculen amb un hash diari que no es pot desfer.</p>`;
 }
 $('#f').addEventListener('submit',e=>{e.preventDefault();load()});$('#d').onchange=load;
-const s=sessionStorage.getItem('k');if(s){$('#k').value=s;load()}
+const s=localStorage.getItem('k')||sessionStorage.getItem('k');if(s){$('#k').value=s;load()}
 </script></body></html>
