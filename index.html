@@ -453,6 +453,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);fon
 footer b{color:var(--txt)}
 .skel{height:120px;border-radius:14px;background:linear-gradient(90deg,var(--card),var(--card2),var(--card));background-size:200% 100%;animation:sk 1.3s infinite}
 @keyframes sk{to{background-position:-200% 0}}
+@media(max-width:560px){.pmm .pmh{display:flex;gap:14px;align-items:center;margin-bottom:14px;padding-right:34px}.pmm .pmh .ph{width:92px;flex:none;aspect-ratio:1/1.15;border-radius:14px}.pmm .pmh .ph .num{font-size:24px}.pmm h3{font-size:22px;font-weight:800;line-height:1.1;margin:3px 0 5px}.pmm .psub{color:var(--mut);font-size:13px}.pmm .sgrid.k3 b{font-size:26px}.pmm .sgrid.k3 small{font-size:10px}.pmm details{border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-top:10px;background:rgba(255,255,255,.03)}.pmm summary{padding:13px 14px;cursor:pointer;font-weight:700;font-size:13px;list-style:none;display:flex;justify-content:space-between;align-items:center}.pmm summary::-webkit-details-marker{display:none}.pmm summary::after{content:'+';color:var(--or);font-size:18px;line-height:1}.pmm details[open] summary::after{content:'–'}.pmm .dbd{padding:0 14px 14px}.pmm .tro-m{display:block}}
 @media(max-width:560px){.pm{grid-template-columns:minmax(0,1fr)}.pm .ph{max-width:210px;margin:0 auto;width:100%}.mbox{padding:18px}.sgrid:not(.cs){grid-template-columns:repeat(3,minmax(0,1fr))}.sgrid:not(.cs) b{font-size:19px}.sgrid:not(.cs) small{font-size:9px}.bio{grid-template-columns:1fr 1fr;gap:8px 12px}}
 @media(max-width:560px){.players{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pl .num{font-size:32px}.pi{padding:9px 10px 11px}.pi b{font-size:13px}.pi .st{gap:6px;font-size:11px;flex-wrap:wrap}.filters .search{min-width:0;flex:1 1 120px;margin-left:0}}
 @media(max-width:760px){.sgrid.cs{grid-template-columns:repeat(4,minmax(0,1fr))}.sgrid.cs b{font-size:18px}.sgrid.cs small{font-size:9px}.coach{padding:14px}.coach .av{width:72px;height:72px}.coach h3{font-size:22px}}
@@ -2125,6 +2126,25 @@ function openMatchPlayer(id){
    ${evs?`<div class="evcs">${evs}</div>`:''}${stats}
    <p style="margin-top:6px"><button class="btn" style="cursor:pointer" onclick="openPlayer('${p.id}')">Fitxa completa del jugador →</button></p></div></div>`);
 }
+/* Fitxa de jugador per a mòbil (≤560 px): capçalera compacta, 3 dades clau i la resta plegada */
+function openPlayerM(p,cells){
+  const s=p.st||{},gk=p.pos==='G',hm=heroMatch(),det=(t,b,o)=>`<details${o?' open':''}><summary>${t}</summary><div class="dbd">${b}</div></details>`;
+  const k3=[['Títols','<span id="pmkt">…</span>'],['Partits · LaLiga',s.appearances??0],gk?['Aturades · LaLiga',s.saves??0]:['Gols + assist. · LaLiga',(s.totalGoals||0)+(s.goalAssists||0)]];
+  openModal(`<div class="pmm"><div class="pmh">${phoHtml(p)}<div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
+   <h3>${esc(p.name)}</h3><div class="psub">${p.flag?`<img class="flag" src="${esc(p.flag)}" alt="">`:''}${esc(p.country||'')} · ${p.age??'–'} anys</div></div></div>
+   <div class="sgrid k3">${k3.map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
+   ${det('Aquest partit',matchBlock(p),hm&&hm.mode!=='next')}
+   ${det('Temporada a LaLiga',`<div class="sgrid">${cells.map(([k,v])=>`<div><b>${v??0}</b><small>${k}</small></div>`).join('')}</div>`)}
+   ${det('Dades personals',`<div class="bio"><div>Alçada<b>${p.cm?p.cm+' cm':'–'}</b></div><div>Pes<b>${p.kg?p.kg+' kg':'–'}</b></div><div>Naixement<b>${p.dob?esc(p.dob.toLocaleDateString('ca-ES',{day:'numeric',month:'long',year:'numeric'})):'–'}</b></div><div>Lloc<b>${esc(p.birth||'–')}</b></div></div>`)}
+   ${det('Trofeus, trajectòria i valor','<div id="pmx"></div>')}
+   ${det('Vídeos','<div id="pmv"></div>')}
+   <p style="margin-top:14px"><button class="btn" style="cursor:pointer;width:100%" onclick="openStatPlayerByName(${esc(JSON.stringify(p.name)).replace(/'/g,'&#39;')})">📊 Totes les estadístiques</button></p>${p.profile?`<p style="margin-top:10px"><a class="btn" style="text-decoration:none;display:block;text-align:center" href="${esc(p.profile)}" target="_blank" rel="noopener noreferrer">Fitxa oficial a fcbarcelona.com ↗</a></p>`:''}</div>`);
+  fillPlayerExtra(p.name).then(()=>{
+    const el=$('#pmkt');if(!el)return;const D=ST.data,a=norm(p.name),l=a.split(' ').pop();
+    const k=D&&Object.keys(D.players).find(i=>norm(D.players[i].n)===a)||D&&Object.keys(D.players).find(i=>{const b=norm(D.players[i].n);return b.split(' ').pop()===l&&b[0]===a[0]});
+    el.textContent=k?(D.players[k].tro||[]).reduce((n,x)=>n+x[2].length,0):'–'});
+  fillPlayerVideos(p.jersey);
+}
 function openPlayer(id){
   const p=S.roster.find(x=>x.id===id);if(!p)return;const s=p.st;
   const cells=p.pos==='G'?[['Partits · LaLiga',s.appearances],['Aturades · LaLiga',s.saves],['Gols encaixats · LaLiga',s.goalsConceded],['Gols encaixats per partit',s.appearances?(s.goalsConceded/s.appearances).toFixed(2).replace('.',','):'–'],['Xuts rebuts',s.shotsFaced]]:
@@ -2139,6 +2159,7 @@ function openPlayer(id){
       if(ps.pp!=null)cells.push(['% passades',ps.pp+'%']);
     }
   }
+  if(matchMedia('(max-width:560px)').matches)return openPlayerM(p,cells);
   openModal(`<div class="pm"><div>${phoHtml(p)}<div id="pmt"></div></div><div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
    <h3>${esc(p.name)}</h3>
    <div class="bio"><div>Nacionalitat<b>${p.flag?`<img class="flag" src="${esc(p.flag)}" alt="">`:''}${esc(p.country)}</b></div><div>Edat<b>${p.age??'–'} anys</b></div>
