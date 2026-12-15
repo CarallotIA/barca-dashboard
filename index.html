@@ -2129,7 +2129,7 @@ function openMatchPlayer(id){
 /* Fitxa de jugador per a mòbil (≤560 px): capçalera compacta, 3 dades clau i la resta plegada */
 function openPlayerM(p,cells){
   const s=p.st||{},gk=p.pos==='G',hm=heroMatch(),det=(t,b,o)=>`<details${o?' open':''}><summary>${t}</summary><div class="dbd">${b}</div></details>`;
-  const k3=[['Títols','<span id="pmkt">…</span>'],['Partits',s.appearances??0],gk?['Aturades',s.saves??0]:['Gols + assist.',(s.totalGoals||0)+(s.goalAssists||0)]];
+  const k3=[['Títols','<span id="pmkt">…</span>'],['Partits · LaLiga',s.appearances??0],gk?['Aturades · LaLiga',s.saves??0]:['Gols + assist. · LaLiga',(s.totalGoals||0)+(s.goalAssists||0)]];
   openModal(`<div class="pmm"><div class="pmh">${phoHtml(p)}<div><small style="color:var(--or);letter-spacing:.2em;font-weight:700;text-transform:uppercase;font-size:11px">${POS[p.pos]||''} · #${p.jersey??'–'}</small>
    <h3>${esc(p.name)}</h3><div class="psub">${p.flag?`<img class="flag" src="${esc(p.flag)}" alt="">`:''}${esc(p.country||'')} · ${p.age??'–'} anys</div></div></div>
    <div class="sgrid k3">${k3.map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>
