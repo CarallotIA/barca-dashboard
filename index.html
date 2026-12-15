@@ -2157,8 +2157,8 @@ function openPlayer(id){
 function vidBlock(m,part){   /* part: 'links' = botons de resum i gols; 'vids' = vídeos del partit; sense paràmetre = tot */
   if(m.state==='pre')return'';
   const q=matchQuery(m),mv=matchVideos(m);
-  const vids=`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 8px">Vídeos del partit</div>
-   ${mv.length?`<div class="vgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${mv.map(vidCard).join('')}</div>`:''}`;
+  const vids=mv.length?`<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:700;margin:18px 0 8px">Vídeos del partit</div>
+   <div class="vgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${mv.map(vidCard).join('')}</div>`:'';
   const links=`<div class="vlink"><a class="btn" href="${ytq(q+' highlights resum')}" target="_blank" rel="noopener noreferrer">▶ Resum a YouTube</a><a class="btn" href="${ytq(q+' goals gols')}" target="_blank" rel="noopener noreferrer">⚽ Gols a YouTube</a>${m.comp==='LaLiga'?`<a class="btn" href="${ytq('LALIGA EA SPORTS resumen Barcelona '+m.opp.name+' '+m.date.getFullYear())}" target="_blank" rel="noopener noreferrer">Resum LALIGA ↗</a>`:''}</div>`;
   return part==='links'?links:part==='vids'?vids:vids+links;
 }
