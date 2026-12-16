@@ -16,5 +16,14 @@
   "fins": null,
   "causa": "lesio",
   "src": "fcb"
+ },
+ "2": {
+  "data": "2026-12-16T08:39:43+00:00",
+  "tipus": "out",
+  "motiu": "Joao Cancelo se expone a dos partidos de sanción por su expulsión",
+  "apps": 14,
+  "fins": "2026-12-31T08:39:43+00:00",
+  "causa": "sancio",
+  "src": "press"
  }
 }
