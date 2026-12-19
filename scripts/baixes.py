@@ -248,7 +248,7 @@ def official_events(players):
             for j in js:
                 ev.append({"j": j, "kind": kind, "date": d, "motiu": first_sentences(body), "causa": causa, "fins": fins})
         elif "convocat" in ntitle or "convocat" in it["url"] or ntitle.startswith("la llista per"):
-            m = re.search(r"(?:la convocat[oò]ria la formen|la llista (?:és|es) la seg[üu]ent|llista de convocats|aquesta és la convocat[oò]ria[^:.]{0,80}:)[:]?\s*(.+?)\.(?:\s|$)", re.sub(r"\b([A-ZÀ-Ý])\. ", r"\1 ", body))
+            m = re.search(r"(?:la convocat[oò]ria la formen|la llista (?:és|es) la seg[üu]ent|llista de convocats|aquesta és la convocat[oò]ria[^:.]{0,80}:|convocat[oò]ria (?:amb|de) \d+ (?:jugadors|futbolistes|blaugranes)[^:.]{0,40}:)[:]?\s*(.+?)\.(?:\s|$)", re.sub(r"\b([A-ZÀ-Ý])\. ", r"\1 ", body))
             if m:
                 lst = re.split(r",\s*|\s+i\s+", m.group(1))
                 js = [j for x in lst for j in names_in(x, al)[:1]]
